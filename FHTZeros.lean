@@ -6,3 +6,4 @@ import FHTZeros.Finite
 import FHTZeros.Expand
 import FHTZeros.FiveNumber
 import FHTZeros.Variation
+import FHTZeros.DFiveNumber
