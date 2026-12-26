@@ -1,0 +1,105 @@
+name: Lean
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean and fix the versions
+        id: setup
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          if [ ! -s lake-manifest.json ]; then lake update; fi
+          test -s lake-manifest.json
+      - uses: leanprover/lean-action@v1
+        id: cache
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: Restore finished modules
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build
+            .lake/packages/FHTNumerics/.lake/build
+          key: zeros-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            zeros-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
+      - name: Build
+        id: build
+        run: |
+          set +e -uo pipefail
+          start=$(date +%s)
+          lake build 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          errors=$(grep -cE '^error:' build.log || true)
+          warnings=$(grep -cE '^warning:' build.log || true)
+          echo "BUILD_ERRORS=$errors" >> "$GITHUB_ENV"
+          echo "BUILD_WARNINGS=$warnings" >> "$GITHUB_ENV"
+          echo "Exit status $status, $errors errors, $warnings warnings"
+          if [ "$status" -ne 0 ] || [ "$errors" -ne 0 ] || [ "$warnings" -ne 0 ]; then exit 1; fi
+      - name: Save finished modules
+        if: always() && steps.build.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/build
+            .lake/packages/FHTNumerics/.lake/build
+          key: zeros-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Audit axioms
+        id: audit
+        run: |
+          set +e -uo pipefail
+          lake env lean Audit.lean 2>&1 | tee audit.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ] || ! grep -q 'AUDIT PASS' audit.log; then exit 1; fi
+      - name: Report
+        if: always()
+        run: |
+          {
+            if grep -q 'AUDIT PASS' audit.log 2>/dev/null; then
+              echo "## GREEN"
+              grep -hoE 'AUDIT .*' audit.log
+              echo
+              echo "Proved: the integrand of C5 as four cosines with functions >= 0, one bound for all n."
+              echo "Not proved yet: AimFive and AimSeven (C and D never both zero). They are definitions."
+            else
+              echo "## RED"
+            fi
+            echo
+            echo "Errors: ${BUILD_ERRORS:-?}, warnings: ${BUILD_WARNINGS:-?}, build time: ${BUILD_SECONDS:-?} s"
+            if grep -qE '^(error|warning):' build.log 2>/dev/null; then
+              echo '```'
+              awk '/^(✔|✖|⚠|ℹ|Some required|Build completed)/ {p=0} /^(error|warning):/ {p=1} p' build.log | head -c 200000
+              echo '```'
+            elif ! grep -q 'AUDIT PASS' audit.log 2>/dev/null; then
+              echo '```'
+              tail -n 60 audit.log 2>/dev/null || tail -n 60 build.log 2>/dev/null || echo "The run stopped before any proof was checked."
+              echo '```'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            build.log
+            audit.log
+            lake-manifest.json
+          if-no-files-found: ignore
+# END OF WORKFLOW

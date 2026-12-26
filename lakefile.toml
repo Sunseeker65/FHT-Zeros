@@ -1,0 +1,15 @@
+name = "FHTZeros"
+defaultTargets = ["FHTZeros"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[require]]
+name = "FHTNumerics"
+git = "https://github.com/Sunseeker65/FHT-Numerics.git"
+rev = "ddf4df9f008f0c95fe93b2ca1bc79957283bb0d9"
+
+[[lean_lib]]
+name = "FHTZeros"
