@@ -84,17 +84,20 @@ noncomputable def cSevenDensity (n τ : ℝ) : ℝ := (rotI n ^ 7 * threeW n τ)
 noncomputable def dSevenDensity (n τ : ℝ) : ℝ := -(rotI n ^ 9 * threeWv n τ).re
 
 /-- q n is no whole number for the q of the list. At the excluded values a word has the power of the
-signal, and there the numbers r of `FHTNumerics` decide. -/
+signal. If q is 3, 5, 7 or 2, the numbers r of `FHTNumerics` decide there. If 4n or 6n is the whole
+number, the word is purely imaginary on the real axis, but turning the path gives an additional term
+from the bang, so the finite part on the axis is not C there. These values are proved separately in
+`FHT.lean`, on the real axis. -/
 def Free (Q : List ℕ) (n : ℝ) : Prop := ∀ q ∈ Q, ∀ z : ℤ, (q : ℝ) * n ≠ (z : ℝ)
 
 /-- **The aim for the sixth powers**: C₅ and D₅ are never both zero. -/
-def AimFive : Prop := ∀ n : ℝ, 0 < n → n < 1 → Free [2, 3, 5] n →
+def AimFive : Prop := ∀ n : ℝ, 0 < n → n < 1 → Free [2, 3, 4, 5] n →
   Audible (5 * (n + 1)) (cFiveDensity n) ∨
-    (Free [2, 3, 5, 7] n ∧ Audible (7 * (n + 1)) (dFiveDensity n))
+    (Free [2, 3, 4, 5, 6, 7] n ∧ Audible (7 * (n + 1)) (dFiveDensity n))
 
 /-- **The aim for the eighth powers**: C₇ and D₇ are never both zero. -/
-def AimSeven : Prop := ∀ n : ℝ, 0 < n → n < 1 → Free [2, 3, 5, 7] n →
+def AimSeven : Prop := ∀ n : ℝ, 0 < n → n < 1 → Free [2, 3, 4, 5, 6, 7] n →
   Audible (7 * (n + 1)) (cSevenDensity n) ∨
-    (Free [2, 3, 4, 5, 7, 9] n ∧ Audible (9 * (n + 1)) (dSevenDensity n))
+    (Free [2, 3, 4, 5, 6, 7, 8, 9] n ∧ Audible (9 * (n + 1)) (dSevenDensity n))
 
 end FHTZeros

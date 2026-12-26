@@ -27,8 +27,8 @@ theorem phase_alg (i r a b c d : ℂ) (h : r * i = 1) :
 
 theorem phase_re (n : ℝ) (k : ℕ) (x : ℝ) :
     (rotI n ^ k * (x : ℂ)).re = Real.cos ((k : ℝ) * (Real.pi * n / 2)) * x := by
-  have h : (rotI n ^ k).re = Real.cos ((k : ℝ) * (Real.pi * n / 2)) :=
-    congrArg Complex.re (rotI_pow n k)
+  have h : (rotI n ^ k).re = Real.cos ((k : ℝ) * (Real.pi * n / 2)) := by
+    rw [rotI_pow]
   rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero, h]
 
 /-- The function with cos(3πn). -/

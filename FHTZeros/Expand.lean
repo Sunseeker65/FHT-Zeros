@@ -292,9 +292,9 @@ theorem fp_words {P : ℝ} (h0 : 0 < n) : ∀ L : List Word,
           (if r ≤ 1 then ev n L r else 0) =
         if r ≤ 1 then w.1 * (r ^ w.2.1 * (r ^ n) ^ w.2.2) + ev n L r else 0
       by_cases l : r ≤ 1
-      · rw [if_pos l, if_pos l, if_pos l, Real.rpow_add hr, Real.rpow_natCast,
+      · rw [ite_eq_left l, ite_eq_left l, ite_eq_left l, Real.rpow_add hr, Real.rpow_natCast,
           mul_comm (w.2.2 : ℝ) n, Real.rpow_mul hr.le, Real.rpow_natCast]
-      · rw [if_neg l, if_neg l, if_neg l, mul_zero, add_zero]
+      · rw [ite_eq_right l, ite_eq_right l, ite_eq_right l, mul_zero, add_zero]
 
 /-- **An expansion at 0 without the critical power, and a bound at ∞, give a finite part.** -/
 theorem fp_exists {P : ℝ} (h0 : 0 < n) (hc : Continuous f) (hN : Near n N S f)
@@ -321,7 +321,7 @@ theorem fp_exists {P : ℝ} (h0 : 0 < n) (hc : Continuous f) (hN : Near n N S f)
     have qr : q r = f r - ev n L r := by
       rw [hq]
       show f r - (if r ≤ 1 then ev n L r else 0) = _
-      rw [if_pos hr.2]
+      rw [ite_eq_left hr.2]
     have w0 : 0 ≤ r ^ 2 * r ^ (-P) := mul_nonneg (sq_nonneg r) (Real.rpow_nonneg hr.1.le _)
     have p : r ^ ((N : ℝ) + 2 - P) = r ^ 2 * r ^ (-P) * r ^ N := by
       rw [show (N : ℝ) + 2 - P = 2 + (-P + (N : ℝ)) by ring, Real.rpow_add hr.1,
@@ -342,7 +342,7 @@ theorem fp_exists {P : ℝ} (h0 : 0 < n) (hc : Continuous f) (hN : Near n N S f)
     have qr : q r = f r := by
       rw [hq]
       show f r - (if r ≤ 1 then ev n L r else 0) = _
-      rw [if_neg (not_le.2 r1), sub_zero]
+      rw [ite_eq_right (not_le.2 r1), sub_zero]
     have w0 : 0 ≤ r ^ 2 * r ^ (-P) := mul_nonneg (sq_nonneg r) (Real.rpow_nonneg r0.le _)
     have p : r ^ (-2 : ℝ) = r ^ 2 * r ^ (-P) * r ^ (P - 4) := by
       rw [show (-2 : ℝ) = 2 + (-P + (P - 4)) by ring, Real.rpow_add r0, Real.rpow_add r0,

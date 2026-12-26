@@ -321,17 +321,17 @@ theorem dil_cut {T e r : ℝ} (hT : 0 < T) (hr : 0 < r) : r ^ 2 * (r ^ (-P) * di
   by_cases h1 : r ≤ T
   · have h2 : r / 2 ≤ T := by linarith
     have h3 : r ∉ Ioc T (2 * T) := fun m => absurd m.1 (not_lt.2 h1)
-    rw [if_pos h1, if_pos h2, indicator_of_notMem h3, h, sub_self, mul_zero, mul_zero]
+    rw [ite_eq_left h1, ite_eq_left h2, indicator_of_notMem h3, h, sub_self, mul_zero, mul_zero]
   · by_cases h2 : r / 2 ≤ T
     · have h3 : r ∈ Ioc T (2 * T) := ⟨not_le.1 h1, by linarith⟩
-      rw [if_neg h1, if_pos h2, indicator_of_mem h3, h, mul_zero, sub_zero]
+      rw [ite_eq_right h1, ite_eq_left h2, indicator_of_mem h3, h, mul_zero, sub_zero]
       have p : r ^ (e + 2 - P) = r ^ 2 * (r ^ (-P) * r ^ e) := by
         rw [show e + 2 - P = 2 + (-P + e) by ring, Real.rpow_add hr, Real.rpow_add hr,
           Real.rpow_two]
       rw [p]
       ring
     · have h3 : r ∉ Ioc T (2 * T) := fun m => h2 (by linarith [m.2])
-      rw [if_neg h1, if_neg h2, indicator_of_notMem h3, mul_zero, sub_zero, mul_zero, mul_zero]
+      rw [ite_eq_right h1, ite_eq_right h2, indicator_of_notMem h3, mul_zero, sub_zero, mul_zero, mul_zero]
 
 /-- The finite part of a power cut off at T is T^q/q with q = e + 3 − P. -/
 theorem fp_cut {T e : ℝ} (hT : 0 < T) (he : e ≠ P - 3) :
