@@ -5,3 +5,4 @@ import FHTZeros.Uniform
 import FHTZeros.Finite
 import FHTZeros.Expand
 import FHTZeros.FiveNumber
+import FHTZeros.Variation
