@@ -636,7 +636,7 @@ theorem cFive_spec (h0 : 0 < n) (h1 : n < 1) (hF : Free [2, 3, 5] n) :
     Fp (5 * (n + 1)) (cFiveDensity n) (cFive n) := by
   have h := five_number h0 h1 hF
   unfold cFive
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact h.choose_spec
 
 /-- **The first half of `AimFive` says exactly C₅ ≠ 0.** -/
