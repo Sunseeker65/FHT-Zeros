@@ -13,7 +13,8 @@ Near the bang everything is written with E = e^(2t), G = K − ∫₀^t e^(−2y
 no whole numbers. The words with exactly one factor t^n carry the factor cos 2πn, and this factor is
 zero at n = 1/4 and n = 3/4 (`five_near`). At infinity the integrand grows at most like t^(5n)
 (`five_far`). So the finite part C₅ exists (`five_number`), and the first half of `AimFive` says
-exactly C₅ ≠ 0 (`five_audible`).
+exactly that this number is not zero (`five_audible`). At n = 1/4 and 3/4 the number on the axis is
+not C₅ itself, see `Free`; therefore `AimFive` leaves out these two values.
 -/
 
 namespace FHTZeros
@@ -644,11 +645,16 @@ theorem five_audible (h0 : 0 < n) (h1 : n < 1) (hF : Free [2, 3, 5] n) :
     Audible (5 * (n + 1)) (cFiveDensity n) ↔ cFive n ≠ 0 := audible_iff (cFive_spec h0 h1 hF)
 
 /-- Outside the zeros of C₅ nothing more is needed. -/
-theorem aim_five_of (h : ∀ n : ℝ, 0 < n → n < 1 → Free [2, 3, 5] n → cFive n = 0 →
-    Free [2, 3, 5, 7] n ∧ Audible (7 * (n + 1)) (dFiveDensity n)) : AimFive := by
+theorem aim_five_of (h : ∀ n : ℝ, 0 < n → n < 1 → Free [2, 3, 4, 5] n → cFive n = 0 →
+    Free [2, 3, 4, 5, 6, 7] n ∧ Audible (7 * (n + 1)) (dFiveDensity n)) : AimFive := by
   intro n h0 h1 hF
   by_cases c : cFive n = 0
   · exact Or.inr (h n h0 h1 hF c)
-  · exact Or.inl ((five_audible h0 h1 hF).2 c)
+  · have hG : Free [2, 3, 5] n := by
+      intro q hq
+      refine hF q ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
+      omega
+    exact Or.inl ((five_audible h0 h1 hG).2 c)
 
 end FHTZeros
