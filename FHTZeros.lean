@@ -8,15 +8,19 @@ import FHTZeros.FiveNumber
 import FHTZeros.Variation
 import FHTZeros.DFiveNumber
 import FHTZeros.Pack
+import FHTZeros.Digits
 import FHTZeros.Rows
 import FHTZeros.Program
+import FHTZeros.Conv
 import FHTZeros.Scalar
 import FHTZeros.Words
 import FHTZeros.NearModel
+import FHTZeros.Recip
 import FHTZeros.NearInt
 import FHTZeros.Cheb
 import FHTZeros.Compare
 import FHTZeros.FarModel
+import FHTZeros.Quot
 import FHTZeros.Value
 import FHTZeros.Hats
 import FHTZeros.Quart
@@ -28,3 +32,4 @@ import FHTZeros.DProgram
 import FHTZeros.DChain
 import FHTZeros.DValue
 import FHTZeros.AimFive
+import FHTZeros.SevenNumber

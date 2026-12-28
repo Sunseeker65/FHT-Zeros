@@ -2,7 +2,6 @@ import FHTZeros.FiveRange
 import FHTZeros.DValue
 import FHTZeros.DCell1
 import FHTZeros.DCell2
-import FHTZeros.DCell3
 
 /-!
 # The aim for the sixth powers
@@ -16,7 +15,7 @@ open TM
 
 /-- 6n and 7n are not whole near the two zeros. -/
 theorem free_gap {n : ℝ} (hF : Free [2, 3, 4, 5] n)
-    (h : (14142 < 30000 * n ∧ 30000 * n < 14235) ∨ (15694 < 30000 * n ∧ 30000 * n < 15787)) :
+    (h : (14175 < 30000 * n ∧ 30000 * n < 14191) ∨ (15727 < 30000 * n ∧ 30000 * n < 15759)) :
     Free [2, 3, 4, 5, 6, 7] n := by
   have no : ∀ (x : ℝ) (k z : ℤ), (k : ℝ) < x → x < k + 1 → x ≠ z := by
     intro x k z a b e
@@ -56,9 +55,7 @@ theorem aim_five : AimFive := by
         push_cast at hi ⊢
         exact hi
   rcases h with ⟨a, b⟩ | ⟨a, b⟩
-  · exact cell v1a v1d 14189 47 rfl v1_ok (by norm_num) (by push_cast; linarith) (by push_cast; linarith)
-  · rcases le_total (30000 * n) 15741 with q | q
-    · exact cell v2a v2d 15717 24 rfl v2_ok (by norm_num) (by push_cast; linarith) (by push_cast; linarith)
-    · exact cell v3a v3d 15764 24 rfl v3_ok (by norm_num) (by push_cast; linarith) (by push_cast; linarith)
+  · exact cell v1a v1d 14183 9 rfl v1_ok (by norm_num) (by push_cast; linarith) (by push_cast; linarith)
+  · exact cell v2a v2d 15742 18 rfl v2_ok (by norm_num) (by push_cast; linarith) (by push_cast; linarith)
 
 end FHTZeros
