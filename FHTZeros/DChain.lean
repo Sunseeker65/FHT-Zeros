@@ -99,8 +99,10 @@ end
 /-- Near the bang, words with m ≤ j. -/
 abbrev NZ (n v : ℝ) (k : ℕ) (m : Nm) (f : ℝ → ℝ) : Prop := NI n v k (Cl 0 0) m f
 
-theorem NZ.mul (hn : 0 < n) (hv : |v| ≤ 1) {k k' : ℕ} {x y : Nm} {f g : ℝ → ℝ} (hx : NZ n v k x f)
-    (hy : NZ n v k' y g) : NZ n v (k + k') (x.mul y) fun t => f t * g t := NI.mul hn hv hx hy
+theorem NZ.mul (hn : 0 < n) (hv : |v| ≤ 1) {k k' m : ℕ} {x y : Nm} {f g : ℝ → ℝ} (hx : NZ n v k x f)
+    (hy : NZ n v k' y g) (e : k + k' = m := by rfl) : NZ n v m (x.mul y) fun t => f t * g t := by
+  have := NI.mul hn hv hx hy
+  rwa [e] at this
 
 theorem NZ.prs (hn : 0 < n) (hv : |v| ≤ 1) {p : Pl} (hp : p.At n v) {k : ℕ} {x y : Nm} {f g F G : ℝ → ℝ}
     (hx : NZ n v (k + 2) x g) (hy : NZ n v k y f) (cf : Continuous f) (cg : Continuous g) (cF : Continuous F)
@@ -160,8 +162,7 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
     (NI.pr3 h0 hv hp h.ex ex_cont (fun t => rfl) fun y y0 => by rw [qn_form h0 y0]; ring).low (Nat.zero_le _)
   have a' : FI n v (3 * n + 2) 3 (dchain p f c).a (avv n) :=
     (FI.tl hv hp one' (by push_cast; ring) (fun t t0 => (Tl_der (qn_po h0 h1) t).congr_deriv (by
-      rw [qn_split h0 t0, mul_one]
-      rfl)) (avv_po h0 h1)).pw (by ring)
+      rw [qn_split h0 t0, mul_one])) (avv_po h0 h1)).pw (by ring)
   have K' : SI n v 3 (dchain p f c).K (Kgv n) :=
     (((e1.mul hv a'.at1).congr rfl).add hv (gam'.at1 hv)).congr (by
       rw [avv_form]
@@ -183,14 +184,19 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
       (fun t t0 => (Lg_der (qn_po h0 h1) t).congr_deriv (by
         rw [qn_split h0 t0, mul_one]
         rfl))).pw (by ring)
-  have gd' : NZ n v 4 _ (gdv n) := NI.add hv (NZ.mul h0 hv gg' de) (NZ.mul h0 hv h.gg del')
-  have lam' : NZ n v 5 _ (lamv n) := NZ.prs (F := fun y => ex y * pabv n y) h0 hv hp (NZ.mul h0 hv h.ex gd')
-    (NZ.mul h0 hv h.ex gde) (ex_cont.mul gc) (ex_cont.mul gdc) (ex_cont.mul (pabv_po h0 h1).1) (fun t => rfl)
+  have gd1 : NZ n v 4 _ fun t => ggv n t * FHTZeros.del n t := NZ.mul h0 hv gg' de
+  have gd2 : NZ n v 4 _ fun t => FHTZeros.gg n t * delv n t := NZ.mul h0 hv h.gg del'
+  have gd' : NZ n v 4 _ (gdv n) := NI.add hv gd1 gd2
+  have eg1 : NZ n v 4 _ fun t => ex t * gdv n t := NZ.mul h0 hv h.ex gd'
+  have eg2 : NZ n v 2 _ fun t => ex t * (FHTZeros.gg n t * FHTZeros.del n t) := NZ.mul h0 hv h.ex gde
+  have lam' : NZ n v 5 _ (lamv n) := NZ.prs (F := fun y => ex y * pabv n y) h0 hv hp eg1 eg2 (ex_cont.mul gc) (ex_cont.mul gdc) (ex_cont.mul (pabv_po h0 h1).1) (fun t => rfl)
     fun y y0 => by
       rw [pabv_near, qn_form h0 y0]
       ring
+  have s1 : FI n v (4 * n + 2) 4 _ fun t => avv n t * Bg n t := (FI.mul hv a' h.b).pw (by ring)
+  have s2 : FI n v (4 * n + 2) 4 _ fun t => av n t * Bgv n t := (FI.mul hv h.a b').pw (by ring)
   have ab' : FI n v (4 * n + 2) 4 _ fun t => avv n t * Bg n t + av n t * Bgv n t :=
-    FI.add hv ((FI.mul hv a' h.b).pw (by ring)) ((FI.mul hv h.a b').pw (by ring))
+    FI.add hv s1 s2
   have pab' : FI n v (4 * n + 2) 4 _ fun t => t ^ (2 * n + 2) * (av n t * Bg n t) +
       (avv n t * Bg n t + av n t * Bgv n t) := FI.add hv (h.ab.shift.pw (by ring)) ab'
   have pabe : ∀ t : ℝ, 0 ≤ t → pabv n t = t ^ n * (t ^ (2 * n + 2) * (av n t * Bg n t) +
@@ -200,8 +206,7 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
     ring
   have lead' : FI n v (5 * n + 2) 5 (dchain p f c).lead (leadv n) :=
     (FI.tl hv hp pab' (by push_cast; ring) (fun t t0 => (Tl_der (pabv_po h0 h1) t).congr_deriv (by
-      rw [pabe t t0]
-      rfl)) (leadv_po h0 h1)).pw (by ring)
+      rw [pabe t t0])) (leadv_po h0 h1)).pw (by ring)
   have I' : SI n v 5 (dchain p f c).I (intBv n) :=
     (((e1.mul hv lead'.at1).congr rfl).add hv (lam'.at1 hv)).congr (by
       rw [leadv_form]
@@ -212,8 +217,9 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
       unfold hhv
       push_cast
       ring
-  have lg' : NZ n v 5 _ (lggv n) := NZ.prs (F := fun y => Real.exp (2 * y) * pabv n y) h0 hv hp
-    (NZ.mul h0 hv h.up' gd') (NZ.mul h0 hv h.up' gde) (up_cont.mul gc) (up_cont.mul gdc)
+  have ug1 : NZ n v 4 _ fun t => FHTZeros.up t * gdv n t := NZ.mul h0 hv h.up' gd'
+  have ug2 : NZ n v 2 _ fun t => FHTZeros.up t * (FHTZeros.gg n t * FHTZeros.del n t) := NZ.mul h0 hv h.up' gde
+  have lg' : NZ n v 5 _ (lggv n) := NZ.prs (F := fun y => Real.exp (2 * y) * pabv n y) h0 hv hp ug1 ug2 (up_cont.mul gc) (up_cont.mul gdc)
     (up_cont.mul (pabv_po h0 h1).1) (fun t => rfl) fun y y0 => by
       rw [pabv_near, qn_form h0 y0]
       show Real.exp (2 * y) * _ = _ * (Real.exp (2 * y) * _) + _ * (Real.exp (2 * y) * _)
@@ -250,26 +256,35 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
         unfold pav
         rw [qn_split h0 t0]
         ring)).pw (by ring)
+  have t1 : NZ n v 6 _ fun t => ggv n t * lgg n t := NZ.mul h0 hv gg' lge
+  have t2 : NZ n v 6 _ fun t => FHTZeros.gg n t * lggv n t := NZ.mul h0 hv h.gg lg'
+  have t3 : NZ n v 6 _ fun t => hhv n t * FHTZeros.del n t := NZ.mul h0 hv hh' de
+  have t4 : NZ n v 6 _ fun t => (intB n - FHTZeros.lam n t) * delv n t := NZ.mul h0 hv h.hh del'
+  have t5 : NZ n v 6 _ fun t => FHTZeros.gg n t * FHTZeros.del n t * gdv n t := NZ.mul h0 hv gde gd'
   have c3' : NZ n v 6 _ (cTv n) :=
-    (NI.add hv (NI.sm hv (-8) (NI.add hv (NI.add hv (NZ.mul h0 hv gg' lge) (NZ.mul h0 hv h.gg lg'))
-      (NI.add hv (NZ.mul h0 hv hh' de) (NZ.mul h0 hv h.hh del')))) (NI.sm hv 8 (NZ.mul h0 hv gde gd'))).congr
+    (NI.add hv (NI.sm hv (-8) (NI.add hv (NI.add hv t1 t2) (NI.add hv t3 t4))) (NI.sm hv 8 t5)).congr
         fun t _ => by
       rw [cTv_near h0 h1]
       push_cast
       ring
   have tl' : FI n v (7 * n + 2) 7 (dchain p f c).tl (tlv n) := by
+    have w1 : FI n v (4 * n) 4 _ fun t => av n t * lagg n t := (FI.mul hv h.a h.lagg).pw (by ring)
+    have w2 : FI n v (4 * n) 4 _ fun t => lead n t * Bg n t := (FI.mul hv h.lead h.b).pw (by ring)
+    have w3 : FI n v (4 * n) 4 _ fun t => av n t * Bg n t * (av n t * Bg n t) := (FI.mul hv h.ab h.ab).pw (by ring)
     have g : FI n v (4 * n) 4 _ (cT n) :=
-      (FI.add hv (FI.sm hv (-8) (FI.add hv ((FI.mul hv h.a h.lagg).pw (l' := 4 * n) (by ring))
-        ((FI.mul hv h.lead h.b).pw (by ring)))) (FI.sm hv 4 ((FI.mul hv h.ab h.ab).pw (by ring)))).congr
+      (FI.add hv (FI.sm hv (-8) (FI.add hv w1 w2)) (FI.sm hv 4 w3)).congr
           fun t _ => by
         unfold cT
         push_cast
         ring
+    have z1 : FI n v (6 * n + 2) 6 _ fun t => avv n t * lagg n t := (FI.mul hv a' h.lagg).pw (by ring)
+    have z2 : FI n v (6 * n + 2) 6 _ fun t => av n t * laggv n t := (FI.mul hv h.a lagg').pw (by ring)
+    have z3 : FI n v (6 * n + 2) 6 _ fun t => leadv n t * Bg n t := (FI.mul hv lead' h.b).pw (by ring)
+    have z4 : FI n v (6 * n + 2) 6 _ fun t => lead n t * Bgv n t := (FI.mul hv h.lead b').pw (by ring)
+    have z5 : FI n v (6 * n + 2) 6 _ fun t => av n t * Bg n t * (avv n t * Bg n t + av n t * Bgv n t) :=
+      (FI.mul hv h.ab ab').pw (by ring)
     have g' : FI n v (6 * n + 2) 6 _ (cTv n) :=
-      (FI.add hv (FI.sm hv (-8) (FI.add hv
-        (FI.add hv ((FI.mul hv a' h.lagg).pw (l' := 6 * n + 2) (by ring)) ((FI.mul hv h.a lagg').pw (by ring)))
-        (FI.add hv ((FI.mul hv lead' h.b).pw (by ring)) ((FI.mul hv h.lead b').pw (by ring)))))
-        (FI.sm hv 8 ((FI.mul hv h.ab ab').pw (by ring)))).congr fun t _ => by
+      (FI.add hv (FI.sm hv (-8) (FI.add hv (FI.add hv z1 z2) (FI.add hv z3 z4))) (FI.sm hv 8 z5)).congr fun t _ => by
         unfold cTv
         push_cast
         ring
@@ -278,8 +293,10 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
         rw [cThreev_split, qn_split h0 t0]
         show 2 * tlv n t - _ = 2 * tlv n t - _
         ring)) (tlv_po h0 h1)).pw (by ring)
+  have ec1 : NZ n v 6 _ fun t => ex t * cTv n t := NZ.mul h0 hv h.ex c3'
+  have ec2 : NZ n v 4 _ fun t => ex t * cT n t := NZ.mul h0 hv h.ex cce
   have nu' : NZ n v 7 (dchain p f c).nu (nuuv n) := NZ.prs (F := fun y => ex y * cThreev n y) h0 hv hp
-    (NZ.mul h0 hv h.ex c3') (NZ.mul h0 hv h.ex cce) (ex_cont.mul (cT_cont h0 h1)) (ex_cont.mul (cTv_cont h0 h1))
+    ec1 ec2 (ex_cont.mul (cT_cont h0 h1)) (ex_cont.mul (cTv_cont h0 h1))
     (ex_cont.mul (cThreev_po h0 h1).1) (fun t => rfl) fun y y0 => by
       rw [cThreev_split, qn_form h0 y0]
       ring
