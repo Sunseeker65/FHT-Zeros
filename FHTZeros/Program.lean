@@ -171,7 +171,7 @@ def zrR : ℕ → List Row → List Row
 def Nm.pr (p : Pl) (d : ℕ) (f : Nm) : Nm :=
   let l := prR p.R p.N0.toNat p.W.toNat d 0 f.rs
   ⟨zrR d (l.take (jJ - d)), f.ep + szR (l.drop (jJ - d)), f.g && Nat.blt 0 d && Nat.blt 0 p.R &&
-    Nat.ble (Nat.mul 2 p.W.toNat) p.N0.toNat && decide (0 ≤ p.W) && decide (0 ≤ p.N0) && Nat.blt (Nat.mul (szR f.rs) (Nat.mul 4 dD)) hH⟩
+    Nat.ble (Nat.mul 2 p.W.toNat) (Nat.add p.R p.N0.toNat) && decide (0 ≤ p.W) && decide (0 ≤ p.N0) && Nat.blt (Nat.mul (szR f.rs) (Nat.mul 4 dD)) hH⟩
 
 def sumW : List V4 → V4
   | [] => V4.z

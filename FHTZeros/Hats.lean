@@ -6,7 +6,7 @@ import FHTZeros.FiveNumber
 /-!
 # The scaled functions
 
-The program works with T = 3/4 as unit of time. A function with k letters is divided by T^((n+1)k):
+The program works with T = 5/4 as unit of time. A function with k letters is divided by T^((n+1)k):
 `ht n k f s` = f(T s) / T^((n+1)k). `NI`, `FI`, `SI`: a program object stands for the scaled function near
 the bang, far out, or for the scaled number.
 -/
@@ -17,8 +17,8 @@ set_option linter.unusedVariables false
 
 variable {n v l l' : ℝ} {k k' : ℕ} {S S' S'' : ℕ → ℕ → Prop} {f g h : ℝ → ℝ} {p : Pl}
 
-noncomputable def mu4 (n : ℝ) : ℝ := (3 / 4 : ℝ) ^ (n + 1)
-noncomputable def ht (n : ℝ) (k : ℕ) (f : ℝ → ℝ) (s : ℝ) : ℝ := f (3 / 4 * s) / mu4 n ^ k
+noncomputable def mu4 (n : ℝ) : ℝ := (5 / 4 : ℝ) ^ (n + 1)
+noncomputable def ht (n : ℝ) (k : ℕ) (f : ℝ → ℝ) (s : ℝ) : ℝ := f (5 / 4 * s) / mu4 n ^ k
 
 theorem mu4_pos (n : ℝ) : 0 < mu4 n := Real.rpow_pos_of_pos (by norm_num) _
 
@@ -30,7 +30,7 @@ theorem ht_mul (n : ℝ) (k k' : ℕ) (f g : ℝ → ℝ) (s : ℝ) :
 theorem ht_cont (hf : Continuous f) (n : ℝ) (k : ℕ) : Continuous (ht n k f) :=
   (hf.comp (continuous_const.mul continuous_id)).div_const _
 
-theorem pow_T (hs : 0 ≤ s) (n : ℝ) : (3 / 4 * s) ^ n * (3 / 4) = mu4 n * s ^ n := by
+theorem pow_T (hs : 0 ≤ s) (n : ℝ) : (5 / 4 * s) ^ n * (5 / 4) = mu4 n * s ^ n := by
   unfold mu4
   rw [Real.mul_rpow (by norm_num) hs, Real.rpow_add_one (by norm_num)]
   ring
@@ -39,17 +39,17 @@ theorem ht_prim (n : ℝ) (k : ℕ) {F G : ℝ → ℝ} (hG : ∀ t, G t = ∫ y
     (hF : ∀ y, F y = y ^ n * f y) {s : ℝ} (hs : 0 ≤ s) :
     ht n (k + 1) G s = ∫ y in (0 : ℝ)..s, y ^ (1 - 1) * (y ^ n) ^ 1 * ht n k f y := by
   have m0 := mu4_pos n
-  have a := intervalIntegral.integral_comp_mul_left (a := 0) (b := s) F (c := (3 / 4 : ℝ)) (by norm_num)
+  have a := intervalIntegral.integral_comp_mul_left (a := 0) (b := s) F (c := (5 / 4 : ℝ)) (by norm_num)
   rw [mul_zero] at a
   have b : ∫ y in (0 : ℝ)..s, y ^ (1 - 1) * (y ^ n) ^ 1 * ht n k f y =
-      ∫ y in (0 : ℝ)..s, 3 / 4 / mu4 n ^ (k + 1) * F (3 / 4 * y) := by
+      ∫ y in (0 : ℝ)..s, 5 / 4 / mu4 n ^ (k + 1) * F (5 / 4 * y) := by
     refine intervalIntegral.integral_congr fun y hy => ?_
     rw [uIcc_of_le hs] at hy
-    show y ^ (1 - 1) * (y ^ n) ^ 1 * (f (3 / 4 * y) / mu4 n ^ k) = 3 / 4 / mu4 n ^ (k + 1) * F (3 / 4 * y)
+    show y ^ (1 - 1) * (y ^ n) ^ 1 * (f (5 / 4 * y) / mu4 n ^ k) = 5 / 4 / mu4 n ^ (k + 1) * F (5 / 4 * y)
     rw [hF, pow_succ (mu4 n) k]
     have := pow_T hy.1 n
-    generalize f (3 / 4 * y) = u
-    generalize (3 / 4 * y) ^ n = w at this ⊢
+    generalize f (5 / 4 * y) = u
+    generalize (5 / 4 * y) ^ n = w at this ⊢
     field_simp
     linear_combination (-4 * u) * this
   rw [b, intervalIntegral.integral_const_mul, a, ht, hG, smul_eq_mul]
@@ -57,46 +57,46 @@ theorem ht_prim (n : ℝ) (k : ℕ) {F G : ℝ → ℝ} (hG : ∀ t, G t = ∫ y
 
 theorem ht_der (n : ℝ) (k : ℕ) {a b s : ℝ} (hs : 0 ≤ s)
     (hd : ∀ t, 0 ≤ t → HasDerivAt f (a * f t + b * (t ^ n * g t)) t) :
-    HasDerivAt (ht n (k + 1) f) (3 / 4 * a * ht n (k + 1) f s + b * (s ^ n * ht n k g s)) s := by
+    HasDerivAt (ht n (k + 1) f) (5 / 4 * a * ht n (k + 1) f s + b * (s ^ n * ht n k g s)) s := by
   have m0 := mu4_pos n
-  have i : HasDerivAt (fun s : ℝ => 3 / 4 * s) (3 / 4 * 1) s := (hasDerivAt_id s).const_mul (3 / 4)
-  have c := ((hd (3 / 4 * s) (by positivity)).comp s i).div_const (mu4 n ^ (k + 1))
+  have i : HasDerivAt (fun s : ℝ => 5 / 4 * s) (5 / 4 * 1) s := (hasDerivAt_id s).const_mul (5 / 4)
+  have c := ((hd (5 / 4 * s) (by positivity)).comp s i).div_const (mu4 n ^ (k + 1))
   refine c.congr_deriv ?_
   unfold ht
   have := pow_T hs n
   rw [pow_succ (mu4 n) k]
-  generalize f (3 / 4 * s) = u
-  generalize g (3 / 4 * s) = u'
-  generalize (3 / 4 * s) ^ n = w at this ⊢
+  generalize f (5 / 4 * s) = u
+  generalize g (5 / 4 * s) = u'
+  generalize (5 / 4 * s) ^ n = w at this ⊢
   field_simp
   linear_combination (4 * b * u') * this
 
 theorem ht_lim (n : ℝ) (k : ℕ) (hf : Po f) :
-    Tendsto (fun s => Real.exp (-(3 / 2) * s) * ht n k f s) atTop (𝓝 0) := by
-  have a := (hf.tendsto.comp (tendsto_id.const_mul_atTop (show (0 : ℝ) < 3 / 4 by norm_num))).div_const
+    Tendsto (fun s => Real.exp (-(5 / 2) * s) * ht n k f s) atTop (𝓝 0) := by
+  have a := (hf.tendsto.comp (tendsto_id.const_mul_atTop (show (0 : ℝ) < 5 / 4 by norm_num))).div_const
     (mu4 n ^ k)
   rw [zero_div] at a
   refine a.congr fun s => ?_
-  show Real.exp (-(2 * (3 / 4 * s))) * f (3 / 4 * s) / _ = _ * (f (3 / 4 * s) / _)
-  rw [show -(2 * (3 / 4 * s)) = -(3 / 2) * s by ring, mul_div_assoc]
+  show Real.exp (-(2 * (5 / 4 * s))) * f (5 / 4 * s) / _ = _ * (f (5 / 4 * s) / _)
+  rw [show -(2 * (5 / 4 * s)) = -(5 / 2) * s by ring, mul_div_assoc]
 
 theorem ht_prim3 (n : ℝ) (k : ℕ) {F G : ℝ → ℝ} (hG : ∀ t, G t = ∫ y in (0 : ℝ)..t, F y)
     (hF : ∀ y, 0 ≤ y → F y = y ^ 2 * (y ^ n) ^ 3 * f y) {s : ℝ} (hs : 0 ≤ s) :
     ht n (k + 3) G s = ∫ y in (0 : ℝ)..s, y ^ (3 - 1) * (y ^ n) ^ 3 * ht n k f y := by
   have m0 := mu4_pos n
-  have a := intervalIntegral.integral_comp_mul_left (a := 0) (b := s) F (c := (3 / 4 : ℝ)) (by norm_num)
+  have a := intervalIntegral.integral_comp_mul_left (a := 0) (b := s) F (c := (5 / 4 : ℝ)) (by norm_num)
   rw [mul_zero] at a
   have b : ∫ y in (0 : ℝ)..s, y ^ (3 - 1) * (y ^ n) ^ 3 * ht n k f y =
-      ∫ y in (0 : ℝ)..s, 3 / 4 / mu4 n ^ (k + 3) * F (3 / 4 * y) := by
+      ∫ y in (0 : ℝ)..s, 5 / 4 / mu4 n ^ (k + 3) * F (5 / 4 * y) := by
     refine intervalIntegral.integral_congr fun y hy => ?_
     rw [uIcc_of_le hs] at hy
-    show y ^ 2 * (y ^ n) ^ 3 * (f (3 / 4 * y) / mu4 n ^ k) = 3 / 4 / mu4 n ^ (k + 3) * F (3 / 4 * y)
+    show y ^ 2 * (y ^ n) ^ 3 * (f (5 / 4 * y) / mu4 n ^ k) = 5 / 4 / mu4 n ^ (k + 3) * F (5 / 4 * y)
     have y0 := hy.1
     rw [hF _ (by positivity), pow_add (mu4 n) k 3]
     have := congrArg (fun x : ℝ => x ^ 3) (pow_T y0 n)
     simp only [mul_pow] at this
-    generalize f (3 / 4 * y) = u
-    generalize (3 / 4 * y) ^ n = w at this ⊢
+    generalize f (5 / 4 * y) = u
+    generalize (5 / 4 * y) ^ n = w at this ⊢
     field_simp
     linear_combination (-64 * u * y ^ 2) * this
   rw [b, intervalIntegral.integral_const_mul, a, ht, hG, smul_eq_mul]
@@ -106,12 +106,12 @@ theorem ht_prim3 (n : ℝ) (k : ℕ) {F G : ℝ → ℝ} (hG : ∀ t, G t = ∫ 
 theorem ht_shift (n : ℝ) (k : ℕ) (g : ℝ → ℝ) {s : ℝ} (hs : 0 ≤ s) :
     ht n (k + 2) (fun t => t ^ (2 * n + 2) * g t) s = s ^ (2 * n + 2) * ht n k g s := by
   have m0 := mu4_pos n
-  have e : (3 / 4 * s) ^ (2 * n + 2) = mu4 n ^ 2 * s ^ (2 * n + 2) := by
+  have e : (5 / 4 * s) ^ (2 * n + 2) = mu4 n ^ 2 * s ^ (2 * n + 2) := by
     rw [Real.mul_rpow (by norm_num) hs, mu4, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
     congr 2
     push_cast
     ring
-  show (3 / 4 * s) ^ (2 * n + 2) * g (3 / 4 * s) / mu4 n ^ (k + 2) = s ^ (2 * n + 2) * (g (3 / 4 * s) / mu4 n ^ k)
+  show (5 / 4 * s) ^ (2 * n + 2) * g (5 / 4 * s) / mu4 n ^ (k + 2) = s ^ (2 * n + 2) * (g (5 / 4 * s) / mu4 n ^ k)
   rw [e, pow_add]
   field_simp
 
@@ -172,7 +172,7 @@ theorem NI.pr3 (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) {x : Nm} {a : ℕ} 
     obtain ⟨q1, q2⟩ := q
     constructor <;> omega).congr fun s s0 _ => (ht_prim3 n k hG hF s0).symm
 
-theorem NI.at1 (hv : |v| ≤ 1) {x : Nm} (hx : NI n v k S x f) : SI n v k x.at1 (f (3 / 4)) :=
+theorem NI.at1 (hv : |v| ≤ 1) {x : Nm} (hx : NI n v k S x f) : SI n v k x.at1 (f (5 / 4)) :=
   (Nm.Is.at1 hv hx).congr (by
     unfold ht
     rw [mul_one])
@@ -231,7 +231,7 @@ theorem FI.mul (hv : |v| ≤ 1) {a b : Fm} (ha : FI n v l k a f) (hb : FI n v l'
     FI n v (l + l') (k + k') (a.mul b) fun t => f t * g t :=
   (Fm.Is.mul hv ha hb).congr fun s _ => ht_mul n k k' f g s
 
-theorem FI.at1 {a : Fm} (ha : FI n v l k a f) : SI n v k a.at1 (f (3 / 4)) :=
+theorem FI.at1 {a : Fm} (ha : FI n v l k a f) : SI n v k a.at1 (f (5 / 4)) :=
   (Fm.Is.at1 ha).congr (by
     unfold ht
     rw [mul_one])
@@ -243,7 +243,7 @@ theorem FI.tl (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : 
     (hd t t0).congr_deriv (by ring)).congr_deriv (by ring)) (ht_lim n (k + 1) hf)
 
 theorem FI.lg (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : Fm} (hG : FI n v l k G g)
-    (hk : (ka : ℝ) * n + kb = l + n) (k0 : 0 ≤ l + n) {f1 : Sc} (h1 : SI n v (k + 1) f1 (f (3 / 4)))
+    (hk : (ka : ℝ) * n + kb = l + n) (k0 : 0 ≤ l + n) {f1 : Sc} (h1 : SI n v (k + 1) f1 (f (5 / 4)))
     (hd : ∀ t, 0 ≤ t → HasDerivAt f (t ^ n * g t - 2 * f t) t) :
     FI n v (l + n) (k + 1) (Fm.lg p ka kb A G f1) f :=
   Fm.Is.lg hv hp hG hk k0 (Sc.Is.congr h1 (by
@@ -252,7 +252,7 @@ theorem FI.lg (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : 
     (hd t t0).congr_deriv (by ring)).congr_deriv (by ring)
 
 theorem FI.pr (hv : |v| ≤ 1) (hn : 0 < n) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : Fm}
-    (hG : FI n v l k G g) (hk : (ka : ℝ) * n + kb = l + n + 1) {f1 : Sc} (h1 : SI n v (k + 1) f1 (f (3 / 4)))
+    (hG : FI n v l k G g) (hk : (ka : ℝ) * n + kb = l + n + 1) {f1 : Sc} (h1 : SI n v (k + 1) f1 (f (5 / 4)))
     (hd : ∀ t, 0 ≤ t → HasDerivAt f (t ^ n * g t) t) :
     FI n v (l + n + 1) (k + 1) (Fm.pr p ka kb A G f1) f :=
   Fm.Is.pr hv hn hp hG hk (Sc.Is.congr h1 (by
@@ -265,13 +265,13 @@ theorem FI.one (hv : |v| ≤ 1) : FI n v 0 0 Fm.one fun _ => 1 :=
     unfold ht
     rw [pow_zero, div_one]
 
-theorem FI.expF (hv : |v| ≤ 1) (hp : p.At n v) {A : List V4} {e1 : Sc} (h1 : SI n v 0 e1 (ex (3 / 4))) :
+theorem FI.expF (hv : |v| ≤ 1) (hp : p.At n v) {A : List V4} {e1 : Sc} (h1 : SI n v 0 e1 (ex (5 / 4))) :
     FI n v 0 0 (expF p A e1) ex := by
-  have d : ∀ s : ℝ, 1 ≤ s → HasDerivAt (ht n 0 ex) (s ^ n * (fun _ : ℝ => (0 : ℝ)) s - 3 / 2 * ht n 0 ex s) s := by
+  have d : ∀ s : ℝ, 1 ≤ s → HasDerivAt (ht n 0 ex) (s ^ n * (fun _ : ℝ => (0 : ℝ)) s - 5 / 2 * ht n 0 ex s) s := by
     intro s hs
-    have i : HasDerivAt (fun s : ℝ => 3 / 4 * s) (3 / 4 * 1) s := (hasDerivAt_id s).const_mul (3 / 4)
-    have j : HasDerivAt (fun s : ℝ => ex (3 / 4 * s)) (-2 * ex (3 / 4 * s) * (3 / 4 * 1)) s :=
-      HasDerivAt.comp (h₂ := ex) (h := fun s : ℝ => 3 / 4 * s) s (FHTNum.ex_deriv _) i
+    have i : HasDerivAt (fun s : ℝ => 5 / 4 * s) (5 / 4 * 1) s := (hasDerivAt_id s).const_mul (5 / 4)
+    have j : HasDerivAt (fun s : ℝ => ex (5 / 4 * s)) (-2 * ex (5 / 4 * s) * (5 / 4 * 1)) s :=
+      HasDerivAt.comp (h₂ := ex) (h := fun s : ℝ => 5 / 4 * s) s (FHTNum.ex_deriv _) i
     refine (j.div_const (mu4 n ^ 0)).congr_deriv ?_
     unfold ht
     ring

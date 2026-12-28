@@ -185,14 +185,19 @@ theorem Row.Has.shf (hv : |v| ≤ 1) {r : Row} {M : ℕ} {p : ℝ[X]} (h : r.Has
     exact (a d _).trans h.h
 
 /-- The error `prE` of the numbers R/(A + Bν) in a row. -/
-theorem prE_ok (hv : |v| ≤ 1) {R N0 W d jd i : ℕ} (hR : 0 < R) (h2 : 2 * W ≤ N0) (hd : 0 < d) (hi : d + i ≤ jd) :
+theorem prE_ok (hv : |v| ≤ 1) {R N0 W d jd i : ℕ} (hR : 0 < R) (h2 : 2 * W ≤ R + N0) (hd : 0 < d) (hi : d + i ≤ jd) :
     |(dD : ℝ) * R / (((jd * R + d * N0 + i * N0 : ℕ) : ℝ) + ((d * W + i * W : ℕ) : ℝ) * v) -
       ev4 v (rcw R (jd * R + d * N0 + i * N0) (d * W + i * W))| ≤ (prE R N0 W jd : ℕ) := by
   obtain ⟨m, hm⟩ : ∃ m, m = d + i := ⟨_, rfl⟩
   rw [show jd * R + d * N0 + i * N0 = jd * R + m * N0 by rw [hm]; ring, show d * W + i * W = m * W by rw [hm]; ring]
   have jp : 0 < jd := by omega
   have jR : 0 < jd * R := Nat.mul_pos jp hR
-  have mW : 2 * (m * W) ≤ m * N0 := by nlinarith
+  have mW : 2 * (m * W) ≤ jd * R + m * N0 := by
+    have a := Nat.mul_le_mul_left m h2
+    have b : m * R ≤ jd * R := Nat.mul_le_mul_right _ (by omega)
+    rw [mul_add] at a
+    have c : m * (2 * W) = 2 * (m * W) := by ring
+    omega
   have lt : m * W < jd * R + m * N0 := by omega
   have e := rcw_err hv R (jd * R + m * N0) (m * W) lt
   refine e.trans ?_
@@ -231,11 +236,28 @@ theorem prE_ok (hv : |v| ≤ 1) {R N0 W d jd i : ℕ} (hR : 0 < R) (h2 : 2 * W �
       have : m * W * R ≤ jd * W * R := Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega))
       nlinarith
     exact_mod_cast this
-  have den : (jd : ℝ) * R ≤ A - B := by
-    have : jd * R + B ≤ A := by omega
-    have : ((jd * R + B : ℕ) : ℝ) ≤ A := by exact_mod_cast this
-    push_cast at this
-    linarith
+  have den : (R : ℝ) * ((Q - W) * jd) ≤ Q * (A - B) := by
+    have eA : (A : ℝ) = jd * R + m * N0 := by rw [hA]; push_cast; ring
+    have eB : (B : ℝ) = m * W := by rw [hB]; push_cast; ring
+    have eQ : (Q : ℝ) = R + N0 := by rw [hQ]; push_cast; ring
+    have mj : (m : ℝ) ≤ jd := by exact_mod_cast (by omega : m ≤ jd)
+    have m0 : (0 : ℝ) ≤ m := Nat.cast_nonneg _
+    have N0' : (0 : ℝ) ≤ N0 := Nat.cast_nonneg _
+    have W0 : (0 : ℝ) ≤ W := Nat.cast_nonneg _
+    rcases le_total (W : ℝ) N0 with c | c
+    · have a : (jd : ℝ) * R ≤ A - B := by
+        rw [eA, eB]
+        nlinarith
+      have b : (R : ℝ) * ((Q - W) * jd) ≤ Q * (jd * R) := by
+        have : (0 : ℝ) ≤ R * (W * jd) := by positivity
+        nlinarith
+      exact b.trans (mul_le_mul_of_nonneg_left a Q0.le)
+    · have a : ((Q : ℝ) - W) * jd ≤ A - B := by
+        rw [eA, eB, eQ]
+        nlinarith
+      refine (mul_le_mul_of_nonneg_left a Rr.le).trans (mul_le_mul_of_nonneg_right ?_ ABr.le)
+      rw [eQ]
+      linarith
   have bA : (B : ℝ) ≤ A - B := by
     have : 2 * B ≤ A := by omega
     have : ((2 * B : ℕ) : ℝ) ≤ A := by exact_mod_cast this
@@ -247,16 +269,11 @@ theorem prE_ok (hv : |v| ≤ 1) {R N0 W d jd i : ℕ} (hR : 0 < R) (h2 : 2 * W �
         ≤ B * (dD * R / A * (B / A) * (B / A) * (B / A)) / (A - B) :=
           div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left a3 Br) ABr.le
       _ = dD * (B / A) ^ 4 * (R / (A - B)) := by field_simp
-      _ ≤ dD * (W / Q) ^ 4 * (1 / jd) := by
+      _ ≤ dD * (W / Q) ^ 4 * (Q / ((Q - W) * jd)) := by
           refine mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ratio 4) D.le) ?_ (by positivity)
             (by positivity)
-          rw [div_le_div_iff₀ ABr jr]
-          linarith
-      _ ≤ dD * (W / Q) ^ 4 * (Q / ((Q - W) * jd)) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-          rw [div_le_div_iff₀ jr (by positivity)]
-          have : (0 : ℝ) ≤ W * jd := by positivity
-          nlinarith
+          rw [div_le_div_iff₀ ABr (by positivity)]
+          exact den
       _ = _ := by field_simp
   have split : (4 * (A : ℝ) + B * ((dD * R / A * B / A * B / A * B / A : ℕ) : ℝ)) / (A - B) =
       4 + 4 * (B / (A - B)) + B * ((dD * R / A * B / A * B / A * B / A : ℕ) : ℝ) / (A - B) := by
@@ -282,7 +299,7 @@ theorem prE_ok (hv : |v| ≤ 1) {R N0 W d jd i : ℕ} (hR : 0 < R) (h2 : 2 * W �
   linarith
 
 theorem prRow_ok (hv : |v| ≤ 1) (hn : 0 < n) {p : Pl} (hp : p.At n v) (hR : 0 < p.R) (h0 : 0 ≤ p.N0) (h1 : 0 ≤ p.W)
-    (h2 : 2 * p.W.toNat ≤ p.N0.toNat) (d j : ℕ) (hd : 0 < d) {r : Row} {P : ℝ[X]} (h : r.Has X (C v) l1 (j + 1) P)
+    (h2 : 2 * p.W.toNat ≤ p.R + p.N0.toNat) (d j : ℕ) (hd : 0 < d) {r : Row} {P : ℝ[X]} (h : r.Has X (C v) l1 (j + 1) P)
     (sz : r.n * (4 * dD) < hH) : (prRow p.R p.N0.toNat p.W.toNat d j r).Has X (C v) l1 (j + d + 1) (prP n d j P) := by
   obtain ⟨R, eR⟩ : ∃ R, R = p.R := ⟨_, rfl⟩
   obtain ⟨N0, eN⟩ : ∃ N0, N0 = p.N0.toNat := ⟨_, rfl⟩
@@ -293,7 +310,7 @@ theorem prRow_ok (hv : |v| ≤ 1) (hn : 0 < n) {p : Pl} (hp : p.At n v) (hR : 0 
     have : (p.R : ℝ) * n = p.N0 + p.W * v := hp
     rw [← a, ← b, ← eR] at this
     exact_mod_cast this
-  rw [← eR] at hR ⊢
+  rw [← eR] at hR h2 ⊢
   rw [← eN, ← eW] at h2 ⊢
   have dp : 0 < dD := by unfold dD; norm_num
   have nh : r.n < hH := by nlinarith
@@ -307,8 +324,11 @@ theorem prRow_ok (hv : |v| ≤ 1) (hn : 0 < n) {p : Pl} (hp : p.At n v) (hR : 0 
   have lL : L.length ≤ j + 1 := by rw [hL, len_rcL]; exact h.ok.l
   have nN : nL7 L ≤ r.n * (4 * dD) := by
     rw [hL]
-    refine (n_rcL R N0 W (by omega) r.F _ _ ?_ ?_).trans (Nat.mul_le_mul_right _ h.ok.n)
-    · have := Nat.mul_le_mul_left d (by omega : W ≤ N0)
+    refine (n_rcL R N0 W r.F _ _ (fun i hi => ?_) ?_).trans (Nat.mul_le_mul_right _ h.ok.n)
+    · have il := h.ok.l
+      have a := Nat.mul_le_mul_left (d + i) (by omega : W ≤ R + N0)
+      have b : (d + i) * R ≤ (j + d) * R := Nat.mul_le_mul_right _ (by omega)
+      rw [mul_add, add_mul d i N0, add_mul d i W] at a
       omega
     · have := Nat.le_mul_of_pos_left R jd0
       omega
@@ -477,7 +497,7 @@ theorem prP_int (hn : 0 < n) (d j : ℕ) (hd : 0 < d) (P : ℝ[X]) {s : ℝ} (s0
 theorem Nm.Is.pr (hn : 0 < n) (hv : |v| ≤ 1) {p : Pl} (hp : p.At n v) {a : Nm} (d : ℕ) (dJ : d ≤ jJ)
     (ha : a.Is n v S f) (hf : Continuous f) (hS : ∀ j i, S j i → S' (j + d) (i + d)) :
     (a.pr p d).Is n v S' fun s => ∫ y in (0 : ℝ)..s, y ^ (d - 1) * (y ^ n) ^ d * f y := fun q => by
-  have q' : (((((a.g = true ∧ 0 < d) ∧ 0 < p.R) ∧ 2 * p.W.toNat ≤ p.N0.toNat) ∧ 0 ≤ p.W) ∧ 0 ≤ p.N0) ∧
+  have q' : (((((a.g = true ∧ 0 < d) ∧ 0 < p.R) ∧ 2 * p.W.toNat ≤ p.R + p.N0.toNat) ∧ 0 ≤ p.W) ∧ 0 ≤ p.N0) ∧
       szR a.rs * (4 * dD) < hH := by
     simp only [Nm.pr, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq, decide_eq_true_eq] at q
     exact q

@@ -20,7 +20,7 @@ theorem Sc.sm_g {a : Sc} {k : ℤ} (h : (a.sm k).g = true) : a.g = true := h
 theorem Sc.nu_g {a : Sc} {q : Bool} (h : (a.nu q).g = true) : a.g = true := by
   cases q <;> simpa [Sc.nu] using h
 theorem Nm.val_g {p : Pl} {q : Bool} {sk : ℕ → ℕ → Bool} {c P : ℤ} {m : Nm} (h : (m.val p q sk c P).g = true) :
-    m.g = true := (Bool.and_eq_true_iff.1 h).1
+    m.g = true := (Bool.and_eq_true_iff.1 (Bool.and_eq_true_iff.1 h).1).1
 theorem Fm.int_g {p : Pl} {ka kb : ℕ} {A : List V4} {G : Fm} (h : (Fm.int p ka kb A G).g = true) :
     G.g = true := (Bool.and_eq_true_iff.1 h).1
 
@@ -361,16 +361,16 @@ theorem cH_g {p : Pl} {c : CellC} (gV : (cV3 f p c).g = true) : (cH f).g = true 
 theorem five_value (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At n v) (hR : 0 < p.R)
     (hF : Free [2, 3, 4, 5] n) (h : FiveIs n v f) (c : CellC) (hq : c.pole = false ∨ c.q = 0)
     (g : (cFiveV f p c).g = true) :
-    (cFiveV f p c).Is v (pf c.pole v * ((3 / 4 : ℝ) ^ (5 * (n + 1) - 3) / mu4 n ^ 5 * cFive n)) := by
+    (cFiveV f p c).Is v (pf c.pole v * ((5 / 4 : ℝ) ^ (5 * (n + 1) - 3) / mu4 n ^ 5 * cFive n)) := by
   obtain ⟨g1, g2⟩ := Sc.add_g g
   obtain ⟨g3, g4⟩ := Sc.add_g g1
   have gV := (Sc.mul_g (Sc.sm_g g4)).2
   obtain ⟨V, a, a'⟩ := cNear_is h0 h1 hv hp hR hF h c hq (Nm.val_g g3) gV (cH_g gV)
   obtain ⟨W, b, b'⟩ := cFar_is h0 h1 hv hp h c (Sc.nu_g g2)
-  have sc := (Fp.scale (T := 3 / 4) (by norm_num) (cFive_spec h0 h1 fun q hq' => hF q (by
+  have sc := (Fp.scale (T := 5 / 4) (by norm_num) (cFive_spec h0 h1 fun q hq' => hF q (by
     simp only [List.mem_cons, List.not_mem_nil] at hq' ⊢
     tauto))).smul (1 / mu4 n ^ 5)
-  have eq := ((a.add b).congr (g := fun s => 1 / mu4 n ^ 5 * cFiveDensity n (3 / 4 * s)) fun s s0 => by
+  have eq := ((a.add b).congr (g := fun s => 1 / mu4 n ^ 5 * cFiveDensity n (5 / 4 * s)) fun s s0 => by
     unfold ht
     by_cases s1 : s ≤ 1
     · simp only [s1, ite_true]
@@ -378,8 +378,8 @@ theorem five_value (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.A
     · simp only [s1, ite_false]
       ring).unique sc
   refine (a'.add hv (b'.nu hv c.pole)).congr ?_
-  rw [show (3 / 4 : ℝ) ^ (5 * (n + 1) - 3) / mu4 n ^ 5 * cFive n =
-    1 / mu4 n ^ 5 * ((3 / 4 : ℝ) ^ (5 * (n + 1) - 3) * cFive n) by ring, ← eq]
+  rw [show (5 / 4 : ℝ) ^ (5 * (n + 1) - 3) / mu4 n ^ 5 * cFive n =
+    1 / mu4 n ^ 5 * ((5 / 4 : ℝ) ^ (5 * (n + 1) - 3) * cFive n) by ring, ← eq]
   unfold pf
   split_ifs <;> ring
 

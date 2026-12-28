@@ -167,7 +167,7 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
     (((e1.mul hv a'.at1).congr rfl).add hv (gam'.at1 hv)).congr (by
       rw [avv_form]
       unfold ggv
-      linear_combination (Kgv n - ∫ y in (0 : ℝ)..(3 / 4), ex y * qn n y) * ex_up (3 / 4))
+      linear_combination (Kgv n - ∫ y in (0 : ℝ)..(5 / 4), ex y * qn n y) * ex_up (5 / 4))
   have gg' : NZ n v 3 (dchain p f c).gg (ggv n) :=
     (NI.add hv (NI.cst hv K') (NI.sm hv (-1) gam')).congr fun t _ => by
       unfold ggv
@@ -180,7 +180,7 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
       ring).low (Nat.zero_le _)
   have b' : FI n v (3 * n + 2) 3 (dchain p f c).b (Bgv n) :=
     (FI.lg hv hp one' (by push_cast; ring) (by linarith)
-      (show SI n v 3 _ (Bgv n (3 / 4)) from SI.mul hv e1 (del'.at1 hv))
+      (show SI n v 3 _ (Bgv n (5 / 4)) from SI.mul hv e1 (del'.at1 hv))
       (fun t t0 => (Lg_der (qn_po h0 h1) t).congr_deriv (by
         rw [qn_split h0 t0, mul_one]
         rfl))).pw (by ring)
@@ -211,7 +211,7 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
     (((e1.mul hv lead'.at1).congr rfl).add hv (lam'.at1 hv)).congr (by
       rw [leadv_form]
       unfold hhv
-      linear_combination (intBv n - lamv n (3 / 4)) * ex_up (3 / 4))
+      linear_combination (intBv n - lamv n (5 / 4)) * ex_up (5 / 4))
   have hh' : NZ n v 5 (dchain p f c).hh (hhv n) :=
     (NI.add hv (NI.cst hv I') (NI.sm hv (-1) lam')).congr fun t _ => by
       unfold hhv
@@ -226,7 +226,7 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
       ring
   have lagg' : FI n v (5 * n + 2) 5 (dchain p f c).lagg (laggv n) :=
     (FI.lg hv hp pab' (by push_cast; ring) (by linarith)
-      (show SI n v 5 _ (laggv n (3 / 4)) from SI.mul hv e1 (lg'.at1 hv))
+      (show SI n v 5 _ (laggv n (5 / 4)) from SI.mul hv e1 (lg'.at1 hv))
       (fun t t0 => (Lg_der (pabv_po h0 h1) t).congr_deriv (by
         rw [pabe t t0]
         rfl))).pw (by ring)
@@ -303,7 +303,7 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
   have I3' : SI n v 7 (dchain p f c).I3 (dJ n) :=
     (((e1.mul hv tl'.at1).congr rfl).add hv (nu'.at1 hv)).congr (by
       rw [tlv_form]
-      linear_combination (dJ n - nuuv n (3 / 4)) * ex_up (3 / 4))
+      linear_combination (dJ n - nuuv n (5 / 4)) * ex_up (5 / 4))
   have c2 : f.c2.Is v (Real.cos (2 * (Real.pi * n))) := Sc.Is.congr h.c2 (by rw [pow_zero, div_one])
   have c4' : SI n v 0 (dchain p f c).c4 (Real.cos (4 * (Real.pi * n))) :=
     SI.of ((c2.dbl hv).congr (by congr 1; ring))

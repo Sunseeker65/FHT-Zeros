@@ -240,7 +240,7 @@ theorem dFar_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At n
 theorem dfive_value (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At n v) (hR : 0 < p.R)
     (hF : Free [2, 3, 4, 5, 6, 7] n) (h : FiveIs n v f) (d : DIs n v g) (c : CellD)
     (gt : (dFiveV f g p c).g = true) :
-    (dFiveV f g p c).Is v ((3 / 4 : ℝ) ^ (7 * (n + 1) - 3) / mu4 n ^ 7 * dFiveN n) := by
+    (dFiveV f g p c).Is v ((5 / 4 : ℝ) ^ (7 * (n + 1) - 3) / mu4 n ^ 7 * dFiveN n) := by
   obtain ⟨g1, g2⟩ := Sc.add_g gt
   obtain ⟨W, b, b'⟩ := dFar_is h0 h1 hv hp h d c g2
   have e : nD n = dfive n := funext (nD_eq h0 h1)
@@ -255,9 +255,9 @@ theorem dfive_value (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.
   have v1 := a' false fun _ _ => false
   have sk : skipped n 4 7 (fun _ _ => false) co = 0 := by simp [skipped]
   rw [sk, sub_zero] at v1
-  have sc := (Fp.scale (T := 3 / 4) (by norm_num) (dFiveN_spec h0 h1 hF)).smul (1 / mu4 n ^ 7)
-  have eq := ((a.add b).congr (g := fun s => 1 / mu4 n ^ 7 * dFiveDensity n (3 / 4 * s)) fun s s0 => by
-    rw [show dFiveDensity n (3 / 4 * s) = dfive n (3 / 4 * s) from d_five_phases h0 h1 (by linarith)]
+  have sc := (Fp.scale (T := 5 / 4) (by norm_num) (dFiveN_spec h0 h1 hF)).smul (1 / mu4 n ^ 7)
+  have eq := ((a.add b).congr (g := fun s => 1 / mu4 n ^ 7 * dFiveDensity n (5 / 4 * s)) fun s s0 => by
+    rw [show dFiveDensity n (5 / 4 * s) = dfive n (5 / 4 * s) from d_five_phases h0 h1 (by linarith)]
     unfold ht
     by_cases s1 : s ≤ 1
     · simp only [s1, ite_true]
@@ -265,8 +265,8 @@ theorem dfive_value (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.
     · simp only [s1, ite_false]
       ring).unique sc
   refine (v1.add hv b').congr ?_
-  rw [show (3 / 4 : ℝ) ^ (7 * (n + 1) - 3) / mu4 n ^ 7 * dFiveN n =
-    1 / mu4 n ^ 7 * ((3 / 4 : ℝ) ^ (7 * (n + 1) - 3) * dFiveN n) by ring, ← eq]
+  rw [show (5 / 4 : ℝ) ^ (7 * (n + 1) - 3) / mu4 n ^ 7 * dFiveN n =
+    1 / mu4 n ^ 7 * ((5 / 4 : ℝ) ^ (7 * (n + 1) - 3) * dFiveN n) by ring, ← eq]
   simp [pf]
 
 /-- One cell: D₅ ≠ 0 for |R n − N₀| ≤ W. -/

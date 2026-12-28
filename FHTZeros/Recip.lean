@@ -128,12 +128,15 @@ theorem len_rcL (R N0 W : ℕ) : ∀ (l : List V4) (A B : ℕ), (rcL R N0 W A B 
   | [], _, _ => rfl
   | w :: l, A, B => by simp [rcL, len_rcL R N0 W l]
 
-theorem n_rcL (R N0 W : ℕ) (hW : W ≤ N0) : ∀ (l : List V4) (A B : ℕ), B ≤ A → R ≤ A →
+theorem n_rcL (R N0 W : ℕ) : ∀ (l : List V4) (A B : ℕ), (∀ i < l.length, B + i * W ≤ A + i * N0) → R ≤ A →
     nL7 (rcL R N0 W A B l) ≤ nL l * (4 * dD)
   | [], _, _, _, _ => by simp [rcL, nL7]
   | w :: l, A, B, h, k => by
-      have i := n_rcL R N0 W hW l (A + N0) (B + W) (by omega) (by omega)
-      have j := (V4.n_mul w (rcw R A B)).trans (Nat.mul_le_mul_left _ (rcw_n R A B h k))
+      have i := n_rcL R N0 W l (A + N0) (B + W) (fun i hi => by
+        have := h (i + 1) (by simpa using hi)
+        rw [add_mul, add_mul] at this
+        omega) (by omega)
+      have j := (V4.n_mul w (rcw R A B)).trans (Nat.mul_le_mul_left _ (rcw_n R A B (by simpa using h 0 (by simp)) k))
       simp only [rcL, nL7, nL, List.map_cons, List.sum_cons, add_mul] at *
       omega
 

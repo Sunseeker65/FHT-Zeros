@@ -107,7 +107,7 @@ theorem five_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List
     (((e1.mul hv a'.at1).congr rfl).add hv (gam'.at1 hv)).congr (by
       rw [av_form]
       unfold gg
-      linear_combination (Kg n - gam n (3 / 4)) * ex_up (3 / 4))
+      linear_combination (Kg n - gam n (5 / 4)) * ex_up (5 / 4))
   have gg' : NI n v 1 (Cl 0 0) (five c E).gg (gg n) :=
     (NI.add hv (NI.cst hv K') (NI.sm hv (-1) (gam'.low (Nat.zero_le _)))).congr fun t _ => by
       unfold gg
@@ -117,7 +117,7 @@ theorem five_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List
     NI.pr h0 hv hp up' up_cont (fun t => rfl) fun y => mul_comm _ _
   have b' : FI n v n 1 (five c E).b (Bg n) :=
     (FI.lg hv hp (FI.one hv) (by push_cast; ring) (by linarith)
-      (show SI n v 1 _ (Bg n (3 / 4)) from SI.mul hv e1 (del'.at1 hv))
+      (show SI n v 1 _ (Bg n (5 / 4)) from SI.mul hv e1 (del'.at1 hv))
       (fun t _ => (b_deriv h0 t).congr_deriv (by ring))).pw (zero_add n)
   have gd' : NI n v 2 (Cl 1 0) (five c E).gd fun t => gg n t * del n t := NI.mul h0 hv gg' del'
   have gdc := (gg_cont h0).mul (del_cont h0)
@@ -130,7 +130,7 @@ theorem five_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List
   have I' : SI n v 3 (five c E).I (intB n) :=
     (((e1.mul hv lead'.at1).congr rfl).add hv (lam'.at1 hv)).congr (by
       rw [lead_form h0 h1]
-      linear_combination (intB n - lam n (3 / 4)) * ex_up (3 / 4))
+      linear_combination (intB n - lam n (5 / 4)) * ex_up (5 / 4))
   have hh' : NI n v 3 (Cl 0 0) (five c E).hh fun t => intB n - lam n t :=
     (NI.add hv (NI.cst hv I') (NI.sm hv (-1) (lam'.low (Nat.zero_le _)))).congr fun t _ => by
       push_cast
@@ -142,7 +142,7 @@ theorem five_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List
       ring
   have lagg' : FI n v (3 * n) 3 (five c E).lagg (lagg n) :=
     (FI.lg hv hp ab' (by push_cast; ring) (by linarith)
-      (show SI n v 3 _ (lagg n (3 / 4)) from SI.mul hv e1 (lg'.at1 hv))
+      (show SI n v 3 _ (lagg n (5 / 4)) from SI.mul hv e1 (lg'.at1 hv))
       (fun t _ => (lagg_der h0 h1 t).congr_deriv (by unfold pab; ring))).pw (by ring)
   have mu' : NI n v 2 (Cl 2 0) (five c E).mu (muu n) :=
     NI.pr h0 hv hp (NI.mul h0 hv up' gam') (up_cont.mul (gam_cont h0)) (fun t => rfl) fun y => by ring
@@ -176,7 +176,7 @@ theorem five_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List
   have I3' : SI n v 5 (five c E).I3 (-dFive n) :=
     (((e1.mul hv tl'.at1).congr rfl).add hv (nu'.at1 hv)).congr (by
       rw [tl_form]
-      linear_combination (-dFive n - nuu n (3 / 4)) * ex_up (3 / 4))
+      linear_combination (-dFive n - nuu n (5 / 4)) * ex_up (5 / 4))
   have c1' : (five c E).c1.Is v (Real.cos (Real.pi * n)) := co_is hv hp hR h0 h1
   have c2' : (five c E).c2.Is v (Real.cos (2 * (Real.pi * n))) := c1'.dbl hv
   have cc : (five c E).c3'.Is v (Real.cos (3 * (Real.pi * n))) :=
