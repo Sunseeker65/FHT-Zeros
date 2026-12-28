@@ -7,3 +7,5 @@ import FHTZeros.Expand
 import FHTZeros.FiveNumber
 import FHTZeros.Variation
 import FHTZeros.DFiveNumber
+import FHTZeros.Pack
+import FHTZeros.Rows
