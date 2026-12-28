@@ -134,6 +134,7 @@ structure DIs (n v : ℝ) (g : DChain) : Prop where
   b : FI n v (3 * n + 2) 3 g.b (Bgv n)
   lead : FI n v (5 * n + 2) 5 g.lead (leadv n)
   mid : FI n v (4 * n + 3) 4 g.mid (midv n)
+  lagg : FI n v (5 * n + 2) 5 g.lagg (laggv n)
   tl : FI n v (7 * n + 2) 7 g.tl (tlv n)
   c4 : SI n v 0 g.c4 (Real.cos (4 * (Real.pi * n)))
   c5 : SI n v 0 g.c5 (Real.cos (5 * (Real.pi * n)))
@@ -312,6 +313,6 @@ theorem dchain_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) {p : Pl} (hp : p.At
       rw [cos_five]
       push_cast
       ring)
-  exact ⟨gg', del', hh', mid1', mid2', nu', K', I', I3', a', b', lead', mid', tl', c4', c5'⟩
+  exact ⟨gg', del', hh', mid1', mid2', nu', K', I', I3', a', b', lead', mid', lagg', tl', c4', c5'⟩
 
 end FHTZeros.TM
