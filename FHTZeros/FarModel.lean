@@ -101,19 +101,108 @@ theorem eL_split {A : Type*} [CommRing A] (x v : A) : ∀ (j : ℕ) (l : List V4
       rw [List.take_succ_cons, List.drop_succ_cons, eL, eL, eL_split x v j l]
       ring
 
+theorem len_dec : ∀ (M N : ℕ), (dec M N).1.length = M
+  | 0, _ => rfl
+  | M + 1, N => by simp only [dec, List.length_cons, len_dec M]
+
+/-- A row with an offset is a natural number, and its digits give the sum of the sizes. -/
+theorem nat_row (l : List V4) (hn : nL l < hD) : ∃ V : ℕ, (V : ℤ) = pkL l + (hD * (m4 * onM l.length) : ℕ) ∧
+    V < bB7 ^ l.length ∧ absS hD lHD V (Nat.mul m4 (onM l.length)) = nL l := by
+  obtain ⟨L, hL⟩ : ∃ L : List V7, L = l.map fun w => ⟨dD * w.a, dD * w.b, dD * w.c, dD * w.d, 0, 0, 0⟩ := ⟨_, rfl⟩
+  have d0 : (dD : ℤ) ≠ 0 := by unfold dD; norm_num
+  have dp : 0 < dD := by unfold dD; norm_num
+  have len : L.length = l.length := by rw [hL, List.length_map]
+  have c : cut l.length L = l := by
+    rw [hL]
+    clear hn hL len
+    induction l with
+    | nil => rfl
+    | cons w l ih =>
+      simp only [List.length_cons, List.map_cons, cut, ih, V7.dv, Int.mul_ediv_cancel_left _ d0]
+  have n7 : nL7 L = dD * nL l := by
+    rw [hL]
+    clear hn hL len c
+    induction l with
+    | nil => simp [nL7, nL]
+    | cons w l ih =>
+      simp only [nL7, nL, List.map_cons, List.sum_cons, V7.n, V4.n, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_zero] at *
+      rw [ih]
+      ring
+  have hd : hH = dD * hD := by exact_mod_cast hH_eq
+  have nh : nL7 L < hH := by
+    rw [n7, hd]
+    exact Nat.mul_lt_mul_of_pos_left hn dp
+  obtain ⟨a, b⟩ := low_ok (M := l.length) len.le nh
+  rw [c] at a b
+  refine ⟨_, ?_, ?_, a⟩
+  · rw [Int.subNatNat_eq_coe] at b
+    rw [← b]
+    show _ = _ - ((hD * (m4 * onM l.length) : ℕ) : ℤ) + _
+    ring
+  · rw [rnd_vc len.le nh, bB7_eq, ← pow_mul]
+    refine vc_lt fun i hi => ?_
+    have := (dgn_eq len.le nh hi).2
+    have q := Nat.div_le_self (dgn L i) dD
+    rcases lw_01 i with e | e <;> rw [e] <;> omega
+
+/-- The words k, …, k + L − 1 of a row. -/
+theorem window (F : List V4) (k L : ℕ) (hF : k + L ≤ F.length) (hn : nL F < hD) {U : ℕ}
+    (hU : (U : ℤ) = pkL F + (hD * (m4 * onM F.length) : ℕ)) :
+    ((lo (sM L) (Nat.shiftRight U (sM k)) : ℕ) : ℤ) = pkL ((F.drop k).take L) + (hD * (m4 * onM L) : ℕ) ∧
+    absS hD lHD (lo (sM L) (Nat.shiftRight U (sM k))) (Nat.mul m4 (onM L)) = nL ((F.drop k).take L) ∧
+    nL F = nL (F.take k) + nL ((F.drop k).take L) + nL ((F.drop k).drop L) := by
+  have app : ∀ (j : ℕ) (l : List V4), nL l = nL (l.take j) + nL (l.drop j) := by
+    intro j l
+    unfold nL
+    rw [← List.sum_append, ← List.map_append, List.take_append_drop]
+  have n1 := app k F
+  have n2 := app L (F.drop k)
+  have l1 : (F.take k).length = k := by rw [List.length_take]; omega
+  have l2 : ((F.drop k).take L).length = L := by rw [List.length_take, List.length_drop]; omega
+  obtain ⟨V1, a1, b1, _⟩ := nat_row (F.take k) (by omega)
+  obtain ⟨V2, a2, b2, c2⟩ := nat_row ((F.drop k).take L) (by omega)
+  obtain ⟨V3, a3, b3, _⟩ := nat_row ((F.drop k).drop L) (by omega)
+  obtain ⟨m, hm⟩ : ∃ m, m = ((F.drop k).drop L).length := ⟨_, rfl⟩
+  have l3 : F.length = k + (L + m) := by rw [hm, List.length_drop, List.length_drop]; omega
+  rw [l1] at a1 b1
+  rw [l2] at a2 b2 c2
+  rw [← hm] at a3
+  have on : ∀ a b : ℕ, onM (a + b) = onM a + bB7 ^ a * onM b := by
+    intro a b
+    rw [onM_vc, onM_vc, onM_vc, Finset.sum_range_add, Finset.mul_sum]
+    simp only [pow_add]
+  have pk : ∀ (j : ℕ) (l : List V4), pkL l = pkL (l.take j) + (bB7 : ℤ) ^ j * pkL (l.drop j) := by
+    intro j l
+    rw [pkL_ev, pkL_ev, pkL_ev]
+    exact eL_split _ _ j l
+  have key : U = V1 + bB7 ^ k * (V2 + bB7 ^ L * V3) := by
+    have : (U : ℤ) = V1 + (bB7 : ℤ) ^ k * (V2 + (bB7 : ℤ) ^ L * V3) := by
+      rw [hU, a1, a2, a3, l3, on, on, pk k F, pk L (F.drop k)]
+      push_cast
+      ring
+    exact_mod_cast this
+  have p : ∀ j, 0 < bB7 ^ j := fun j => pow_pos (by rw [bB7_eq]; exact pow_pos bB_pos _) _
+  have V : lo (sM L) (Nat.shiftRight U (sM k)) = V2 := by
+    rw [lo_eq, shr_eq, ← bB7_two, ← bB7_two, key, Nat.add_mul_div_left _ _ (p k), Nat.div_eq_of_lt b1, zero_add,
+      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt b2]
+  rw [V]
+  exact ⟨a2, c2, by omega⟩
+
 theorem Fm.Is.mul (hv : |v| ≤ 1) {a b : Fm} (ha : a.Is v k f) (hb : b.Is v l g) :
     (a.mul b).Is v (k + l) fun s => f s * g s := fun q s hs z hz hX => by
-  have q' : (a.g = true ∧ b.g = true) ∧ a.r.n * b.r.n < hH := by simpa [Fm.mul, Nat.blt_eq] using q
+  have q' : (a.g = true ∧ b.g = true) ∧ (a.r.n * b.r.n < hH ∧ (mkR (4 * nN - 3) (a.r.P * b.r.P) (erm a.r b.r)).n < hD) := by
+    have q0 : (a.g && b.g && (Nat.blt (a.r.n * b.r.n) hH && Nat.blt (mkR (4 * nN - 3) (a.r.P * b.r.P) (erm a.r b.r)).n hD)) = true := q
+    simpa only [Bool.and_eq_true, Nat.blt_eq] using q0
   have h := ha q'.1.1 s hs z hz hX
   have h' := hb q'.1.2 s hs z hz hX
   have S := size_cx hz hv
-  have nn : nN = 32 := rfl
+  have nn : nN = 40 := rfl
   have s0 : 0 < s := one_pos.trans_le hs
   have r := Rep.mul (x := z) (v := (v : ℂ)) (M := 2 * nN - 2) (M' := 2 * nN - 2) (h.ok.mono (by omega))
     (h'.ok.mono (by omega))
   obtain ⟨F, hF⟩ : ∃ F : ℝ, F = f s * g s / s ^ (k + l) := ⟨_, rfl⟩
   have t := Rep.mk (p := z ^ (2 * (nN - 1)) * (((dD : ℝ) * F : ℝ) : ℂ)) S
-    (r.mono (M' := 4 * nN - 3) (by omega) le_rfl) q'.2 (e := erm a.r b.r) (by
+    (r.mono (M' := 4 * nN - 3) (by omega) le_rfl) q'.2.1 (e := erm a.r b.r) (by
       have e := h.erm S h'
       have e2 : ((dD : ℕ) : ℂ) * (z ^ (2 * (nN - 1)) * (((dD : ℝ) * F : ℝ) : ℂ)) =
           (z ^ (nN - 1) * (((dD : ℝ) * (f s / s ^ k) : ℝ) : ℂ)) *
@@ -127,14 +216,33 @@ theorem Fm.Is.mul (hv : |v| ≤ 1) {a b : Fm} (ha : a.Is v k f) (hb : b.Is v l g
       rw [e2]
       exact e)
   obtain ⟨Q, hQ⟩ : ∃ Q, Q = mkR (4 * nN - 3) (a.r.P * b.r.P) (erm a.r b.r) := ⟨_, rfl⟩
-  rw [← hQ] at t
+  have qn := q'.2.2
+  have lQ : Q.F.length = 4 * nN - 3 := by rw [hQ]; exact len_dec _ _
+  rw [← hQ] at t qn
   obtain ⟨L, hL⟩ : ∃ L, L = Q.F.drop (nN - 1) := ⟨_, rfl⟩
-  have R : (a.mul b).r = ⟨pkL (L.take (2 * nN - 1)), L.take (2 * nN - 1), nL (L.take (2 * nN - 1)),
-      Q.e + nL (Q.F.take (nN - 1)) + nL (L.drop (2 * nN - 1))⟩ := by
-    rw [hL, hQ]
+  obtain ⟨U, hU⟩ : ∃ U, U = (Q.P + (hD * (m4 * onM (4 * nN - 3)) : ℕ)).toNat := ⟨_, rfl⟩
+  have nF : nL Q.F < hD := t.ok.n.trans_lt qn
+  have U1 : (U : ℤ) = pkL Q.F + (hD * (m4 * onM Q.F.length) : ℕ) := by
+    obtain ⟨V, v1, _⟩ := nat_row Q.F nF
+    rw [hU, t.ok.P, ← lQ, Int.toNat_of_nonneg]
+    rw [← v1]
+    exact Nat.cast_nonneg _
+  obtain ⟨w1, w2, w3⟩ := window Q.F (nN - 1) (2 * nN - 1) (by omega) nF U1
+  rw [← hL] at w1 w2 w3
+  obtain ⟨V, hV⟩ : ∃ V, V = lo (sM (2 * nN - 1)) (Nat.shiftRight U (sM (nN - 1))) := ⟨_, rfl⟩
+  rw [← hV] at w1 w2
+  have R : (a.mul b).r = ⟨Int.subNatNat V (hD * (m4 * onM (2 * nN - 1))), L.take (2 * nN - 1),
+      absS hD lHD V (Nat.mul m4 (onM (2 * nN - 1))), Q.e + (Q.n - absS hD lHD V (Nat.mul m4 (onM (2 * nN - 1))))⟩ := by
+    rw [hL, hV, hU, hQ]
     rfl
-  rw [R]
-  refine ⟨⟨rfl, le_rfl, ?_⟩, ?_⟩
+  have er : Q.e + nL (Q.F.take (nN - 1)) + nL (L.drop (2 * nN - 1)) ≤ Q.e + (Q.n - nL (L.take (2 * nN - 1))) := by
+    have := t.ok.n
+    omega
+  rw [R, w2]
+  refine ⟨⟨?_, le_rfl, ?_⟩, ?_⟩
+  · show Int.subNatNat V _ = pkL (L.take (2 * nN - 1))
+    rw [Int.subNatNat_eq_coe, w1]
+    ring
   · show (L.take (2 * nN - 1)).length ≤ _
     rw [List.length_take]
     exact min_le_left _ _
@@ -160,10 +268,9 @@ theorem Fm.Is.mul (hv : |v| ≤ 1) {a b : Fm} (ha : a.Is v k f) (hb : b.Is v l g
         ‖eL z (v : ℂ) (L.drop (2 * nN - 1))‖ := by
       rw [norm_mul, norm_mul, norm_pow, norm_pow, hz, one_pow, one_pow, one_mul, one_mul]
     rw [← e3, e2]
-    refine (norm_add_le _ _).trans ((add_le_add a3 ((norm_add_le _ _).trans (add_le_add a1 (e4.le.trans a2)))).trans
-      (le_of_eq ?_))
-    push_cast
-    ring
+    refine (norm_add_le _ _).trans ((add_le_add a3 ((norm_add_le _ _).trans (add_le_add a1 (e4.le.trans a2)))).trans ?_)
+    rw [← add_assoc]
+    exact_mod_cast er
 
 /-! ### Chebyshev sums as models -/
 
@@ -241,7 +348,7 @@ theorem neg_val (q : Af) (v : ℝ) : q.neg.val v = -q.val v := by
   push_cast
   ring
 
-theorem rate_val (h : p.ev = true) : p.rate.val v = p.R * (3 / 2) := by
+theorem rate_val (h : p.ev = true) : p.rate.val v = p.R * (5 / 2) := by
   have h' : 2 * (p.R / 2) = p.R := by simpa [Pl.ev] using h
   have e : (2 : ℝ) * ((p.R / 2 : ℕ) : ℝ) = p.R := by exact_mod_cast h'
   unfold Pl.rate Af.val
@@ -277,7 +384,7 @@ theorem sum_deriv (v k : ℝ) (A : List V4) {s : ℝ} (hs : 1 ≤ s) :
   rw [this]
   ring
 
-theorem tC_eq : ∀ m : ℕ, tC m = tcN m / 3 ^ (m + 1)
+theorem tC_eq : ∀ m : ℕ, tC m = tcN m / 5 ^ (m + 1)
   | 0 => by norm_num [tC, tcN]
   | m + 1 => by
       rw [tC, tC_eq m, tcN]
@@ -300,14 +407,14 @@ theorem resid_len {al be : Af} {b1 b2 : ℤ} {A : List V4} {G : Row} {R : ℕ}
   rw [Bool.and_eq_true, Bool.and_eq_true] at h
   exact ⟨Nat.eq_of_beq_eq_true h.1.2, by simpa [Nat.blt_eq] using h.2⟩
 
-/-- **f' = (3/2) f − s^n g with e^(−3s/2) f → 0.** -/
+/-- **f' = (5/2) f − s^n g with e^(−5s/2) f → 0.** -/
 theorem Fm.Is.tl (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : Fm} (hG : G.Is v l g)
-    (hk : (ka : ℝ) * n + kb = l + n) (hf : ∀ s, 1 ≤ s → HasDerivAt f (3 / 2 * f s - s ^ n * g s) s)
-    (hl : Tendsto (fun s => Real.exp (-(3 / 2) * s) * f s) atTop (𝓝 0)) :
+    (hk : (ka : ℝ) * n + kb = l + n) (hf : ∀ s, 1 ≤ s → HasDerivAt f (5 / 2 * f s - s ^ n * g s) s)
+    (hl : Tendsto (fun s => Real.exp (-(5 / 2) * s) * f s) atTop (𝓝 0)) :
     (Fm.tl p ka kb A G).Is v (l + n) f := by
   obtain ⟨m, hm⟩ : ∃ m, m = (ka * (p.N0 + p.W.natAbs) + kb * p.R + p.R - 1).toNat / p.R := ⟨_, rfl⟩
   obtain ⟨r, hr⟩ : ∃ r, r = resid p.R p.rate (p.k ka kb).neg 0 1 A G.r := ⟨_, rfl⟩
-  have D : Fm.tl p ka kb A G = mkA A (r.1 * tcN m / 3 ^ (m + 1) + 1) (G.g && r.2 && p.ev &&
+  have D : Fm.tl p ka kb A G = mkA A (r.1 * tcN m / 5 ^ (m + 1) + 1) (G.g && r.2 && p.ev &&
     decide ((ka : ℤ) * p.N0 + ka * p.W.natAbs + kb * p.R ≤ m * p.R)) := by
     rw [hr, hm]
     rfl
@@ -322,9 +429,9 @@ theorem Fm.Is.tl (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G
   have R0 : (0 : ℝ) < p.R := by exact_mod_cast hR
   refine mkA_is hv hA (fun _ s hs => ?_) q
   obtain ⟨E, hE⟩ : ∃ E : ℝ → ℝ, E = fun s => (dD : ℝ) * f s - s ^ (l + n) * chE v (4 / s - 2) 0 A := ⟨_, rfl⟩
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ → ℝ, ρ = fun s => s ^ (l + n) * ((3 / 2 - (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A +
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ → ℝ, ρ = fun s => s ^ (l + n) * ((5 / 2 - (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A +
     (1 / s) ^ 2 * (4 * chD v (4 / s - 2) 0 A) - (dD : ℝ) * (g s / s ^ l)) := ⟨_, rfl⟩
-  have dE : ∀ s, 1 ≤ s → HasDerivAt E (3 / 2 * E s + ρ s) s := by
+  have dE : ∀ s, 1 ≤ s → HasDerivAt E (5 / 2 * E s + ρ s) s := by
     intro s hs
     have s0 : 0 < s := one_pos.trans_le hs
     rw [hE, hρ]
@@ -339,9 +446,9 @@ theorem Fm.Is.tl (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G
     have s0 : 0 < s := one_pos.trans_le hs
     have h := resid_s hv hG q1 q2' hs
     rw [← hr, rate_val q3, neg_val, k_val hp] at h
-    rw [show ((p.R : ℝ) * (3 / 2) + -(p.R * (((ka : ℕ) : ℤ) * n + ((kb : ℕ) : ℤ))) * (1 / s)) * chE v (4 / s - 2) 0 A +
+    rw [show ((p.R : ℝ) * (5 / 2) + -(p.R * (((ka : ℕ) : ℤ) * n + ((kb : ℕ) : ℤ))) * (1 / s)) * chE v (4 / s - 2) 0 A +
       p.R * (((0 : ℤ) : ℝ) * (1 / s) + ((1 : ℤ) : ℝ) * (1 / s) ^ 2) * (4 * chD v (4 / s - 2) 0 A) -
-        p.R * ((dD : ℝ) * (g s / s ^ l)) = p.R * ((3 / 2 - (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A +
+        p.R * ((dD : ℝ) * (g s / s ^ l)) = p.R * ((5 / 2 - (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A +
     (1 / s) ^ 2 * (4 * chD v (4 / s - 2) 0 A) - (dD : ℝ) * (g s / s ^ l)) by
         rw [← hk]
         push_cast
@@ -363,16 +470,16 @@ theorem Fm.Is.tl (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G
     push_cast [Nat.cast_natAbs] at a
     refine le_of_mul_le_mul_right (a := (p.R : ℝ)) ?_ R0
     linear_combination a + d + ka * c
-  have lE : Tendsto (fun s => Real.exp (-(3 / 2) * s) * E s) atTop (𝓝 0) := by
-    have b : Tendsto (fun s : ℝ => Real.exp (-(3 / 2) * s) * (s ^ (l + n) * chE v (4 / s - 2) 0 A)) atTop (𝓝 0) := by
-      have a := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (l + n) (3 / 2) (by norm_num)).const_mul
+  have lE : Tendsto (fun s => Real.exp (-(5 / 2) * s) * E s) atTop (𝓝 0) := by
+    have b : Tendsto (fun s : ℝ => Real.exp (-(5 / 2) * s) * (s ^ (l + n) * chE v (4 / s - 2) 0 A)) atTop (𝓝 0) := by
+      have a := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (l + n) (5 / 2) (by norm_num)).const_mul
         (nL (symL A) : ℝ)
       rw [mul_zero] at a
       refine squeeze_zero_norm' ?_ a
       filter_upwards [eventually_ge_atTop 1] with s hs
       have s0 : 0 < s := one_pos.trans_le hs
       have p1 := Real.rpow_pos_of_pos s0 (l + n)
-      have p2 := Real.exp_pos (-(3 / 2) * s)
+      have p2 := Real.exp_pos (-(5 / 2) * s)
       rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos p1, abs_of_pos p2]
       have := mul_le_mul_of_nonneg_left (chE_bdd hv A hs) (mul_pos p1 p2).le
       linarith
@@ -390,9 +497,9 @@ theorem Fm.Is.tl (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G
   rw [e1, abs_div, abs_of_pos sk, div_le_iff₀ sk]
   refine fin.trans (mul_le_mul_of_nonneg_right ?_ sk.le)
   rw [tC_eq]
-  have fl : r.1 * tcN m < r.1 * tcN m / 3 ^ (m + 1) * 3 ^ (m + 1) + 3 ^ (m + 1) :=
+  have fl : r.1 * tcN m < r.1 * tcN m / 5 ^ (m + 1) * 5 ^ (m + 1) + 5 ^ (m + 1) :=
     Nat.lt_div_mul_add (by positivity)
-  have fl2 : (r.1 : ℝ) * tcN m < ((r.1 * tcN m / 3 ^ (m + 1) : ℕ) : ℝ) * 3 ^ (m + 1) + 3 ^ (m + 1) := by
+  have fl2 : (r.1 : ℝ) * tcN m < ((r.1 * tcN m / 5 ^ (m + 1) : ℕ) : ℝ) * 5 ^ (m + 1) + 5 ^ (m + 1) := by
     exact_mod_cast fl
   rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
   push_cast
@@ -423,10 +530,10 @@ theorem dst_ok (hv : |v| ≤ 1) (A : List V4) {f1 : Sc} {x : ℝ} (h : f1.Is v x
     -(ev4 v (sumW (symL A)) + -1 * ev4 v f1.r.w0) by ring, abs_neg] at this
   linarith
 
-/-- **f' = s^n g − (3/2) f.** -/
+/-- **f' = s^n g − (5/2) f.** -/
 theorem Fm.Is.lg (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : Fm} (hG : G.Is v l g)
     (hk : (ka : ℝ) * n + kb = l + n) (k0 : 0 ≤ l + n) {f1 : Sc} (h1 : f1.Is v (f 1))
-    (hf : ∀ s, 1 ≤ s → HasDerivAt f (s ^ n * g s - 3 / 2 * f s) s) :
+    (hf : ∀ s, 1 ≤ s → HasDerivAt f (s ^ n * g s - 5 / 2 * f s) s) :
     (Fm.lg p ka kb A G f1).Is v (l + n) f := by
   obtain ⟨r, hr⟩ : ∃ r, r = resid p.R p.rate (p.k ka kb) 0 (-1) A G.r := ⟨_, rfl⟩
   have D : Fm.lg p ka kb A G f1 = mkA A (r.1 + dst A f1) (G.g && r.2 && f1.g && p.ev) := by
@@ -442,9 +549,9 @@ theorem Fm.Is.lg (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G
   have R0 : (0 : ℝ) < p.R := by exact_mod_cast hR
   refine mkA_is hv hA (fun _ s hs => ?_) q
   obtain ⟨E, hE⟩ : ∃ E : ℝ → ℝ, E = fun s => (dD : ℝ) * f s - s ^ (l + n) * chE v (4 / s - 2) 0 A := ⟨_, rfl⟩
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ → ℝ, ρ = fun s => -(s ^ (l + n) * ((3 / 2 + (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A -
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ → ℝ, ρ = fun s => -(s ^ (l + n) * ((5 / 2 + (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A -
     (1 / s) ^ 2 * (4 * chD v (4 / s - 2) 0 A) - (dD : ℝ) * (g s / s ^ l))) := ⟨_, rfl⟩
-  have dE : ∀ s, 1 ≤ s → HasDerivAt E (-(3 / 2) * E s + ρ s) s := by
+  have dE : ∀ s, 1 ≤ s → HasDerivAt E (-(5 / 2) * E s + ρ s) s := by
     intro s hs
     have s0 : 0 < s := one_pos.trans_le hs
     rw [hE, hρ]
@@ -459,9 +566,9 @@ theorem Fm.Is.lg (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G
     have s0 : 0 < s := one_pos.trans_le hs
     have h := resid_s hv hG q1 q2' hs
     rw [← hr, rate_val q3, k_val hp] at h
-    rw [show ((p.R : ℝ) * (3 / 2) + (p.R * (((ka : ℕ) : ℤ) * n + ((kb : ℕ) : ℤ))) * (1 / s)) * chE v (4 / s - 2) 0 A +
+    rw [show ((p.R : ℝ) * (5 / 2) + (p.R * (((ka : ℕ) : ℤ) * n + ((kb : ℕ) : ℤ))) * (1 / s)) * chE v (4 / s - 2) 0 A +
       p.R * (((0 : ℤ) : ℝ) * (1 / s) + ((-1 : ℤ) : ℝ) * (1 / s) ^ 2) * (4 * chD v (4 / s - 2) 0 A) -
-        p.R * ((dD : ℝ) * (g s / s ^ l)) = p.R * ((3 / 2 + (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A -
+        p.R * ((dD : ℝ) * (g s / s ^ l)) = p.R * ((5 / 2 + (l + n) * (1 / s)) * chE v (4 / s - 2) 0 A -
     (1 / s) ^ 2 * (4 * chD v (4 / s - 2) 0 A) - (dD : ℝ) * (g s / s ^ l)) by
         rw [← hk]
         push_cast

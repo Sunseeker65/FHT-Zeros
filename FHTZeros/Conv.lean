@@ -436,7 +436,7 @@ theorem tlQ_ok (f h : List Row) (lf : f.length ≤ jJ) (lh : h.length ≤ jJ) (s
     ((single_le_sum (f := s) (fun _ _ => Nat.zero_le _) (mem_range.2 hr)).trans_lt tot).trans (by omega)
   have high : tlQ (pkn f + pke f) (pkn h + pke h) = ∑ k ∈ range (2 * jJ - jM), s (jM + k) := by
     show Nat.mod (Nat.shiftRight ((pkn f + pke f) * (pkn h + pke h)) (Nat.mul lB jM)) _ = _
-    rw [shr_eq, show 2 ^ (Nat.mul lB jM) = bB ^ jM by rw [bB_two, ← pow_mul]; rfl, pk lf, pk lh, cs, J2, sum_range_add, ← J2,
+    rw [shr_eq, show 2 ^ (Nat.mul lB jM) = bB ^ jM by rw [bB_two, ← pow_mul, Nat.mul_eq], pk lf, pk lh, cs, J2, sum_range_add, ← J2,
       show ∑ x ∈ range (2 * jJ - jM), s (jM + x) * bB ^ (jM + x) = bB ^ jM * vc (2 * jJ - jM) fun k => s (jM + k) by
         unfold vc
         rw [mul_sum]

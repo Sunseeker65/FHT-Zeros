@@ -211,7 +211,7 @@ def Fm.mul (f h : Fm) : Fm :=
   let I := Nat.mul m4 (onM L)
   let n := absS hD lHD V I
   ⟨⟨Int.subNatNat V (Nat.mul hD I), (q.F.drop (nN - 1)).take L, n, Nat.add q.e (Nat.sub q.n n)⟩,
-    f.g && h.g && Nat.blt (Nat.mul f.r.n h.r.n) hH⟩
+    f.g && h.g && (Nat.blt (Nat.mul f.r.n h.r.n) hH && Nat.blt q.n hD)⟩
 
 def Fm.sc (s : Sc) (f : Fm) : Fm :=
   ⟨mkR (2 * nN - 1) (s.r.P * f.r.P) (erm s.r f.r), s.g && f.g && Nat.blt (s.r.n * f.r.n) hH⟩

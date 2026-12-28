@@ -211,31 +211,34 @@ theorem derL_len (A : List V4) (h : A ≠ []) : (derL A).length = 2 * A.length -
 
 /-! ### The sum of the digits -/
 
-theorem nr_ok : ∀ (M : ℕ) (l : List V7) (N : ℕ), l.length ≤ M → nL7 l < hH →
-    (N : ℤ) = eL7 (bB7 : ℤ) (bB : ℤ) l + (off M : ℕ) → nr M N = nL7 l
-  | 0, [], N, _, _, _ => rfl
-  | 0, h :: l, N, hl, _, _ => absurd hl (by simp)
-  | M + 1, [], N, _, hn, e => by
-      have w := word_raw V7.z (by unfold hH; decide) (off M : ℕ) N (by
-        rw [e, ev7_z]
-        simp only [eL7, off]
-        push_cast
-        ring)
-      obtain ⟨r, a, b, c, d, f, g, i⟩ := w
-      have j := nr_ok M [] (N / bB7) (by simp) hn (by rw [r]; simp [eL7])
-      simp only [nr, da_eq a, da_eq b, da_eq c, da_eq d, da_eq f, da_eq g, da_eq i, j]
-      rfl
-  | M + 1, h :: l, N, hl, hn, e => by
-      have hn' : h.n + nL7 l < hH := by simpa [nL7] using hn
-      have w := word_raw h (by omega) (eL7 (bB7 : ℤ) (bB : ℤ) l + (off M : ℕ)) N (by
-        rw [e]
-        simp only [eL7, off]
-        push_cast
-        ring)
-      obtain ⟨r, a, b, c, d, f, g, i⟩ := w
-      have j := nr_ok M l (N / bB7) (by simpa using hl) (by omega) r
-      simp only [nr, da_eq a, da_eq b, da_eq c, da_eq d, da_eq f, da_eq g, da_eq i, j]
-      simp [nL7, V7.n]
+theorem nr_ok (M : ℕ) (l : List V7) (N : ℕ) (hl : l.length ≤ M) (hn : nL7 l < hH)
+    (hN : (N : ℤ) = eL7 (bB7 : ℤ) (bB : ℤ) l + (off M : ℕ)) : nr M N = nL7 l := by
+  have bh : bB = 2 * hH := by exact_mod_cast bB_eq
+  have h4 : 4 ≤ hH := by unfold hH; norm_num
+  have lt : N < 2 ^ sM M := by
+    rw [← bB7_two]
+    have := off_lt M l hl hn
+    rw [← hN] at this
+    exact_mod_cast this
+  have one : Nat.mul (Nat.add m4 m3) (onM M) = vc (7 * M) fun _ => 1 := by
+    refine on_vc _ (fun _ => 1) (fun _ => rfl) ?_ M
+    show m4 + m3 = _
+    unfold m4 m3
+    ring
+  have key : ∀ i < 7 * M, ((dgn l i : ℕ) : ℤ) - hH * ((1 : ℕ) : ℤ) = dig l i := fun i hi => by
+    rw [(dgn_eq hl hn hi).1]
+    push_cast
+    ring
+  have sm : ∑ i ∈ Finset.range (7 * M), (((dgn l i : ℕ) : ℤ) - hH * ((1 : ℕ) : ℤ)).natAbs = nL7 l := by
+    rw [← dig_n7 M l hl]
+    exact Finset.sum_congr rfl fun i hi => by rw [key i (Finset.mem_range.1 hi)]
+  unfold nr
+  rw [lo_eq, Nat.mod_eq_of_lt lt, one, T_vc hl hn hN, absS_eq hH_two bh.ge (fun _ _ => Or.inr rfl), sm]
+  · intro i hi
+    have := (dgn_eq hl hn hi).2
+    omega
+  · rw [sm]
+    omega
 
 section
 variable {A : Type*} [CommRing A] {x w : A} {N : A → ℝ}
@@ -312,7 +315,7 @@ theorem resid_ok (hv : |v| ≤ 1) {R : ℕ} {al be : Af} {b1 b2 : ℤ} {A : List
   have l1 := symL_len A A0
   have l2 := derL_len A A0
   rw [o2] at F F' l1 l2
-  have nn : nN = 32 := rfl
+  have nn : nN = 40 := rfl
   -- the three multipliers
   obtain ⟨m1, hm1⟩ : ∃ m : List V4, m = [V4.z, ⟨4 * be.a, 4 * be.b, 0, 0⟩,
     ⟨8 * be.a + 16 * al.a, 8 * be.b + 16 * al.b, 0, 0⟩, ⟨4 * be.a, 4 * be.b, 0, 0⟩] := ⟨_, rfl⟩
