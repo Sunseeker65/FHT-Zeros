@@ -392,4 +392,18 @@ theorem five_ne (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List
   rw [z] at this
   simp at this
 
+/-- One cell: C₅ ≠ 0 for |R n − N₀| ≤ W. -/
+theorem cell_ne (c : CellA) (E : List V4) (d : CellC) (hR : 0 < c.p.R) (hW : 0 < c.p.W)
+    (hq : d.pole = false ∨ d.q = 0) (g : (cFiveV (five c E) c.p d).ne = true) (h0 : 0 < n) (h1 : n < 1)
+    (hF : Free [2, 3, 4, 5] n) (lo : ((c.p.N0 - c.p.W : ℤ) : ℝ) ≤ c.p.R * n)
+    (hi : c.p.R * n ≤ ((c.p.N0 + c.p.W : ℤ) : ℝ)) : cFive n ≠ 0 := by
+  have W0 : (0 : ℝ) < c.p.W := by exact_mod_cast hW
+  push_cast at lo hi
+  refine five_ne (v := (c.p.R * n - c.p.N0) / c.p.W) h0 h1 ?_ c E ?_ hR hF d hq g
+  · rw [abs_div, abs_of_pos W0, div_le_one W0, abs_le]
+    constructor <;> linarith
+  · show (c.p.R : ℝ) * n = c.p.N0 + c.p.W * _
+    field_simp
+    ring
+
 end FHTZeros.TM
