@@ -4,7 +4,7 @@ import FHTZeros.Pack
 # Sums and products of rows, and scalars
 -/
 
-namespace FHTZeros
+namespace FHTZeros.TM
 set_option linter.unusedVariables false
 
 /-! ### The computation -/
@@ -197,7 +197,7 @@ theorem Row.Has.size (s : Size x v N) {r : Row} {M : ℕ} {p : A} (h : r.Has x v
 
 /-- The error of a product. -/
 theorem Row.Has.erm (s : Size x v N) {r t : Row} {M M' : ℕ} {p q : A} (h : r.Has x v N M p)
-    (h' : t.Has x v N M' q) : N (p * q - eL x v r.F * eL x v t.F) ≤ (FHTZeros.erm r t : ℝ) := by
+    (h' : t.Has x v N M' q) : N (p * q - eL x v r.F * eL x v t.F) ≤ (TM.erm r t : ℝ) := by
   have e : p * q - eL x v r.F * eL x v t.F =
       eL x v r.F * (q - eL x v t.F) + (p - eL x v r.F) * q := by ring
   have a := s.mul (eL x v r.F) (q - eL x v t.F)
@@ -206,7 +206,7 @@ theorem Row.Has.erm (s : Size x v N) {r t : Row} {M M' : ℕ} {p q : A} (h : r.H
   have d := mul_le_mul c h'.h (s.nn _) (Nat.cast_nonneg _)
   have f := mul_le_mul h.h (h'.size s) (s.nn _) (Nat.cast_nonneg _)
   rw [e]
-  unfold FHTZeros.erm
+  unfold TM.erm
   push_cast
   linarith [s.add (eL x v r.F * (q - eL x v t.F)) ((p - eL x v r.F) * q)]
 
@@ -243,7 +243,7 @@ theorem cvP_ok (s : Size x v N) (f g : List Row) (p q : ℕ → A) (r : ℕ)
           (∑ i ∈ Finset.range (k + 1), p i * q (r - i) - y) := by ring
       rw [e]
       refine d.trans ?_
-      show _ ≤ ((FHTZeros.erm (rget f (k + 1)) (rget g (r - (k + 1))) + (cvP f g r k).2.1 : ℕ) : ℝ)
+      show _ ≤ ((TM.erm (rget f (k + 1)) (rget g (r - (k + 1))) + (cvP f g r k).2.1 : ℕ) : ℝ)
       push_cast
       linarith
 end
@@ -306,4 +306,4 @@ theorem has_one {w : V4} {e : ℕ} {a : ℝ} (h : |a - ev4 v w| ≤ e) :
     (row1 w e).Has 0 v (fun a => |a|) 1 a :=
   ⟨Row.Ok.one w e, by simpa [row1, eL] using h⟩
 
-end FHTZeros
+end FHTZeros.TM

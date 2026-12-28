@@ -1,4 +1,4 @@
-import Mathlib
+import FHTZeros.Definitions
 
 /-!
 # Fast exact arithmetic for polynomials with integer coefficients
@@ -11,7 +11,7 @@ the rounding, for every size function on every commutative ring. So one `decide 
 a computation with thousands of coefficients, without any axiom.
 -/
 
-namespace FHTZeros
+namespace FHTZeros.TM
 set_option linter.unusedVariables false
 
 /-! ### The computation -/
@@ -419,18 +419,18 @@ theorem Size.ev4 (s : Size x v N) (w : V4) : N (ev4 v w) ≤ (w.n : ℝ) := by
   have i2 := s.int w.b
   have i3 := s.int w.c
   have i4 := s.int w.d
-  unfold FHTZeros.ev4 V4.n
+  unfold TM.ev4 V4.n
   push_cast [Nat.cast_natAbs]
   linarith
 
 theorem Size.eL (s : Size x v N) : ∀ l : List V4, N (eL x v l) ≤ (nL l : ℝ)
-  | [] => by simp [FHTZeros.eL, nL, s.zero]
+  | [] => by simp [TM.eL, nL, s.zero]
   | w :: l => by
       have h := s.eL l
-      have a := s.add (FHTZeros.ev4 v w) (x * FHTZeros.eL x v l)
-      have b := s.xm (FHTZeros.eL x v l)
+      have a := s.add (TM.ev4 v w) (x * TM.eL x v l)
+      have b := s.xm (TM.eL x v l)
       have c := s.ev4 w
-      simp only [FHTZeros.eL, nL, List.map_cons, List.sum_cons] at *
+      simp only [TM.eL, nL, List.map_cons, List.sum_cons] at *
       rw [Nat.cast_add]
       linarith
 
@@ -442,14 +442,14 @@ theorem fl (k : ℤ) : |((k - (dD : ℤ) * (k / (dD : ℤ)) : ℤ) : ℝ)| ≤ (
   rw [c, abs_of_nonneg (by exact_mod_cast a)]
   exact_mod_cast b.le
 
-theorem Size.dv (s : Size x v N) (h : V7) : N (ev7 v h - (dD : A) * FHTZeros.ev4 v h.dv) ≤
+theorem Size.dv (s : Size x v N) (h : V7) : N (ev7 v h - (dD : A) * TM.ev4 v h.dv) ≤
     4 * (dD : ℝ) + ((h.e.natAbs + h.f.natAbs + h.g.natAbs : ℕ) : ℝ) := by
-  have e : ev7 v h - (dD : A) * FHTZeros.ev4 v h.dv =
+  have e : ev7 v h - (dD : A) * TM.ev4 v h.dv =
       ((h.a - (dD : ℤ) * (h.a / (dD : ℤ)) : ℤ) : A) + v * (((h.b - (dD : ℤ) * (h.b / (dD : ℤ)) : ℤ) : A) +
       v * (((h.c - (dD : ℤ) * (h.c / (dD : ℤ)) : ℤ) : A) +
       v * (((h.d - (dD : ℤ) * (h.d / (dD : ℤ)) : ℤ) : A) +
       v * ((h.e : A) + v * ((h.f : A) + v * (h.g : A)))))) := by
-    unfold ev7 FHTZeros.ev4 V7.dv
+    unfold ev7 TM.ev4 V7.dv
     push_cast
     ring
   rw [e]
@@ -462,15 +462,15 @@ theorem Size.dv (s : Size x v N) (h : V7) : N (ev7 v h - (dD : A) * FHTZeros.ev4
   ring
 
 theorem Size.cut (s : Size x v N) : ∀ (M : ℕ) (l : List V7), l.length ≤ M →
-    N (eL7 x v l - (dD : A) * FHTZeros.eL x v (cut M l)) ≤ 4 * M * (dD : ℝ) + (lost l : ℝ)
-  | 0, [], _ => by simp [eL7, FHTZeros.cut, FHTZeros.eL, lost, s.zero]
+    N (eL7 x v l - (dD : A) * TM.eL x v (cut M l)) ≤ 4 * M * (dD : ℝ) + (lost l : ℝ)
+  | 0, [], _ => by simp [eL7, TM.cut, TM.eL, lost, s.zero]
   | 0, h :: l, hl => absurd hl (by simp)
   | M + 1, [], _ => by
       have h := s.cut M [] (by simp)
-      have z : FHTZeros.ev4 v V7.z.dv = 0 := by simp [FHTZeros.ev4, V7.z, V7.dv]
-      have e : eL7 x v [] - (dD : A) * FHTZeros.eL x v (FHTZeros.cut (M + 1) []) =
-          x * (eL7 x v [] - (dD : A) * FHTZeros.eL x v (FHTZeros.cut M [])) := by
-        simp only [FHTZeros.cut, FHTZeros.eL, z, eL7]
+      have z : TM.ev4 v V7.z.dv = 0 := by simp [TM.ev4, V7.z, V7.dv]
+      have e : eL7 x v [] - (dD : A) * TM.eL x v (TM.cut (M + 1) []) =
+          x * (eL7 x v [] - (dD : A) * TM.eL x v (TM.cut M [])) := by
+        simp only [TM.cut, TM.eL, z, eL7]
         ring
       rw [e]
       have d0 : (0 : ℝ) ≤ (dD : ℝ) := Nat.cast_nonneg _
@@ -480,10 +480,10 @@ theorem Size.cut (s : Size x v N) : ∀ (M : ℕ) (l : List V7), l.length ≤ M 
   | M + 1, h :: l, hl => by
       have i := s.cut M l (by simpa using hl)
       have j := s.dv h
-      have e : eL7 x v (h :: l) - (dD : A) * FHTZeros.eL x v (FHTZeros.cut (M + 1) (h :: l)) =
-          (ev7 v h - (dD : A) * FHTZeros.ev4 v h.dv) +
-          x * (eL7 x v l - (dD : A) * FHTZeros.eL x v (FHTZeros.cut M l)) := by
-        simp only [FHTZeros.cut, FHTZeros.eL, eL7]
+      have e : eL7 x v (h :: l) - (dD : A) * TM.eL x v (TM.cut (M + 1) (h :: l)) =
+          (ev7 v h - (dD : A) * TM.ev4 v h.dv) +
+          x * (eL7 x v l - (dD : A) * TM.eL x v (TM.cut M l)) := by
+        simp only [TM.cut, TM.eL, eL7]
         ring
       rw [e]
       refine (s.add _ _).trans ((add_le_add j ((s.xm _).trans i)).trans (le_of_eq ?_))
@@ -582,4 +582,4 @@ theorem mkR_ok {M : ℕ} {P : ℤ} {e : ℕ} (l : List V7) (hl : l.length ≤ M)
       exact_mod_cast q
     linarith
 
-end FHTZeros
+end FHTZeros.TM
