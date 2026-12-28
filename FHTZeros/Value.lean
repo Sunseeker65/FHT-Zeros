@@ -452,11 +452,41 @@ theorem nVal_ok (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) (pole : Bool) (s
 
 /-! ### The value -/
 
+theorem rget_out : ∀ (l : List Row) (j : ℕ), l.length ≤ j → rget l j = Row.zero
+  | [], _, _ => rfl
+  | _ :: _, 0, h => absurd h (by simp)
+  | _ :: l, j + 1, h => rget_out l j (by simpa using h)
+
+theorem coeff_le1 (p : ℝ[X]) (k : ℕ) : |p.coeff k| ≤ l1 p := by
+  have := coeff_le p (M := p.natDegree + 1 + k) (by omega) (fun i => if i = k then 1 else 0) (B := 1)
+    (fun i _ => by split_ifs <;> simp) zero_le_one
+  simp only [mul_ite, mul_one, mul_zero] at this
+  rwa [Finset.sum_ite_eq', ite_eq_left (Finset.mem_range.2 (by omega))] at this
+
+theorem row_word (rs : List Row) (j i : ℕ) {q : ℝ[X]} (h : (rget rs j).Has X (C v) l1 (j + 1) q) :
+    (⟨row1 (word rs j i).1 (word rs j i).2, true⟩ : Sc).Is v (q.coeff i / dD) := fun _ => by
+  refine has_one ?_
+  rw [mul_div_cancel₀ _ d_pos.ne']
+  have e : (word rs j i).1 = (rget rs j).F.getD i V4.z := by
+    show (match (rget rs j).F.drop i with
+      | [] => V4.z
+      | w :: _ => w) = _
+    generalize (rget rs j).F = l
+    induction l generalizing i with
+    | nil => simp
+    | cons a l ih =>
+      cases i with
+      | zero => simp
+      | succ i => simpa using ih i
+  rw [e, ← coeff_eL, ← coeff_sub]
+  exact (coeff_le1 _ _).trans h.h
+
 /-- The share of the words that are left out. -/
 noncomputable def skipped (n : ℝ) (c P : ℤ) (sk : ℕ → ℕ → Bool) (co : ℕ → ℕ → ℝ) : ℝ :=
   ∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1), if sk j i then
     co j i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n) else 0
 
+set_option maxHeartbeats 800000 in
 theorem Nm.Is.value (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) {m : Nm} (h : m.Is n v S f)
     (hf : Continuous f) (hS : ∀ j i, S j i → i ≤ j) (c P : ℤ) {Q : ℝ} (hQ : Q = P * n + c + 3)
     (hJ : Q ≤ jJ + 2) (h0 : ∀ j i : ℕ, i ≤ j → ((j - c : ℤ) : ℝ) + ((i : ℕ) - P : ℤ) * n ≠ 0) (hg : m.g = true) :
@@ -464,6 +494,113 @@ theorem Nm.Is.value (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R)
       (∀ j i, co j i ≠ 0 → S j i) ∧
       (∀ j i, (⟨row1 (word m.rs j i).1 (word m.rs j i).2, true⟩ : Sc).Is v (co j i)) ∧
       ∀ (pole : Bool) (sk : ℕ → ℕ → Bool), (m.val p pole sk c P).Is v (pf pole v * (V - skipped n c P sk co)) := by
-  sorry
+  by_cases hg2 : m.g = true
+  swap
+  · exact absurd hg hg2
+  obtain ⟨ln, q, H, sup, app⟩ := h hg
+  have d0 := d_pos
+  have deg : ∀ j, (q j).natDegree < j + 1 := fun j => by
+    by_contra c0
+    have : (q j).coeff (q j).natDegree ≠ 0 := by
+      intro z
+      have z' : q j = 0 := leadingCoeff_eq_zero.1 z
+      rw [z', natDegree_zero] at c0
+      omega
+    have := hS _ _ (sup _ _ this)
+    omega
+  obtain ⟨g, hG⟩ : ∃ g : ℝ → ℝ, g = fun s => f s - (∑ j ∈ Finset.range jJ, s ^ j * (q j).eval (s ^ n)) / dD :=
+    ⟨_, rfl⟩
+  have gc : Continuous g := by
+    rw [hG]
+    refine hf.sub (Continuous.div_const (continuous_finsetSum _ fun j _ => (continuous_id.pow j).mul ?_) _)
+    exact (q j).continuous.comp (Real.continuous_rpow_const hn.le)
+  obtain ⟨r, hr, rb⟩ := fp_rest (P := Q) (N := jJ) (C := m.ep / dD) hJ gc (fun s s0 s1 => by
+    have := app s s0 s1
+    rw [hG]
+    show |f s - _ / (dD : ℝ)| ≤ _
+    rw [show f s - (∑ j ∈ Finset.range jJ, s ^ j * (q j).eval (s ^ n)) / dD =
+      ((dD : ℝ) * f s - ∑ j ∈ Finset.range jJ, s ^ j * (q j).eval (s ^ n)) / dD by field_simp, abs_div,
+      abs_of_pos d0, div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right this d0.le)
+  have words := fp_sum (P := Q) (Finset.range jJ) (fun j t => ∑ i ∈ Finset.range (j + 1),
+      (q j).coeff i / dD * FHTZeros.cut 1 ((j : ℝ) + i * n) t)
+    (fun j => ∑ i ∈ Finset.range (j + 1), (q j).coeff i / dD * (1 / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))
+    fun j _ => fp_sum _ _ _ fun i hi => by
+      have h1 := h0 j i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
+      have e : ((j : ℝ) + i * n) + 3 - Q = ((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n := by
+        rw [hQ]
+        push_cast
+        ring
+      have := fp_cut (P := Q) (T := 1) (e := j + i * n) one_pos (fun k => h1 (by rw [← e, k]; ring))
+      rw [e, Real.one_rpow] at this
+      exact this.smul _
+  have V := (words.add hr).congr (g := fun s => if s ≤ 1 then f s else 0) (fun s s0 => by
+    by_cases s1 : s ≤ 1
+    · simp only [FHTZeros.cut, s1, ite_true]
+      have e : ∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1), (q j).coeff i / dD * s ^ ((j : ℝ) + i * n) =
+          (∑ j ∈ Finset.range jJ, s ^ j * (q j).eval (s ^ n)) / dD := by
+        rw [Finset.sum_div]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [eval_eq_sum_range' (deg j), Finset.mul_sum, Finset.sum_div]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Real.rpow_add s0, Real.rpow_natCast, mul_comm (i : ℝ) n, Real.rpow_mul s0.le, Real.rpow_natCast]
+        ring
+      rw [e, hG]
+      ring
+    · simp [FHTZeros.cut, s1])
+  refine ⟨_, fun j i => (q j).coeff i / dD, V, fun j i k => sup j i fun z => k (by show (q j).coeff i / (dD : ℝ) = 0; rw [z, zero_div]),
+    fun j i => row_word _ _ _ (H j), fun pole sk ok => ?_⟩
+  have ok2 : (nVal p pole sk c P 0 m.rs).2.2 = true := by
+    have : (m.g && (nVal p pole sk c P 0 m.rs).2.2) = true := ok
+    rw [hg, Bool.true_and] at this
+    exact this
+  have nv := nVal_ok hv hp hR pole sk c P h0 m.rs 0 q (fun k => by rw [zero_add]; exact H k) ok2
+  simp only [zero_add] at nv
+  have z : ∀ j, m.rs.length ≤ j → q j = 0 := fun j hj => by
+    have a := (H j).h
+    have b := rget_out m.rs j hj
+    rw [b] at a
+    ext i
+    have := (coeff_le1 (q j - eL X (C v) Row.zero.F) i).trans a
+    simpa [Row.zero, eL] using this
+  have big : ∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1), (if sk j i then 0 else
+      pf pole v * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) =
+      ∑ j ∈ Finset.range m.rs.length, ∑ i ∈ Finset.range (j + 1), (if sk j i then 0 else
+      pf pole v * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) := by
+    refine (Finset.sum_subset (Finset.range_subset_range.2 ln) fun j _ hj => ?_).symm
+    rw [z j (by simpa using hj)]
+    simp
+  rw [← big] at nv
+  refine has_one ?_
+  obtain ⟨B, hB⟩ : ∃ B, B = ∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1), (if sk j i then 0 else
+      pf pole v * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) := ⟨_, rfl⟩
+  rw [← hB] at nv
+  have e : (dD : ℝ) * (pf pole v * ((∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1),
+      (q j).coeff i / dD * (1 / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) + r -
+      skipped n c P sk fun j i => (q j).coeff i / dD)) = B + pf pole v * (dD * r) := by
+    have : (dD : ℝ) * (pf pole v * ((∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1),
+      (q j).coeff i / dD * (1 / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) -
+      skipped n c P sk fun j i => (q j).coeff i / dD)) = B := by
+      rw [hB, skipped, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [← Finset.sum_sub_distrib, Finset.mul_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      by_cases k : sk j i = true
+      · simp only [k, ite_true]
+        ring
+      · rw [ite_eq_right k, ite_eq_right k, sub_zero]
+        field_simp
+    rw [← this]
+    ring
+  rw [e]
+  have tv : |pf pole v| ≤ 1 := by cases pole <;> simp [pf, hv]
+  have r2 : |pf pole v * (dD * r)| ≤ m.ep := by
+    rw [abs_mul, abs_mul, abs_of_pos d0]
+    refine (mul_le_of_le_one_left (by positivity) tv).trans ?_
+    rw [le_div_iff₀ d0] at rb
+    linarith
+  rw [show B + pf pole v * (dD * r) - ev4 v (nVal p pole sk c P 0 m.rs).1 =
+    B - ev4 v (nVal p pole sk c P 0 m.rs).1 + pf pole v * (dD * r) by ring, Nat.cast_add]
+  exact (abs_add_le _ _).trans (add_le_add nv r2)
 
 end FHTZeros.TM
