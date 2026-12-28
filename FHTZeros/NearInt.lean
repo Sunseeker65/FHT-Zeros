@@ -62,9 +62,7 @@ theorem Nm.Is.sc (hn : 0 < n) (hv : |v| ≤ 1) {a : Nm} {c : Sc} {k : ℝ} (hc :
         k * ((dD : ℝ) * f s - ∑ j ∈ Finset.range jJ, s ^ j * (p j).eval (s ^ n)) := by
       simp only [eval_mul, eval_C]
       rw [mul_sub, Finset.mul_sum]
-      congr 1
-      · ring
-      · exact Finset.sum_congr rfl fun j _ => by ring
+      exact congrArg₂ (fun x y : ℝ => x - y) (by ring) (Finset.sum_congr rfl fun j _ => by ring)
     rw [e, abs_mul]
     have k1 : |k| ≤ (c.r.sz : ℝ) / dD := by
       have := Has.sz hv h

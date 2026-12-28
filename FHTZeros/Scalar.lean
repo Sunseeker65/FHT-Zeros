@@ -267,7 +267,7 @@ theorem x4_is {p : Pl} {n : ℝ} (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R)
 
 noncomputable def cosS (y : ℝ) : ℕ → ℝ
   | 0 => 1
-  | k + 1 => 1 - y * cosS y k / ((13 - 2 * k) * (14 - 2 * k) : ℕ)
+  | k + 1 => 1 - y * cosS y k / ((21 - 2 * k) * (22 - 2 * k) : ℕ)
 
 theorem cosH_is (hv : |v| ≤ 1) {y : Sc} {a : ℝ} (h : y.Is v a) :
     ∀ k : ℕ, (cosH y k).Is v (cosS a k)
@@ -284,11 +284,11 @@ theorem Sc.Is.dbl (hv : |v| ≤ 1) {c : Sc} {x : ℝ} (h : c.Is v (Real.cos x)) 
     push_cast
     ring)
 
-theorem cos_taylor {x : ℝ} (hx : |x| ≤ 1) : |Real.cos x - cosS (x * x) 7| ≤ 15 / dD := by
-  have h := Complex.exp_bound (x := (x : ℂ) * Complex.I) (by simpa using hx) (n := 16) (by norm_num)
+theorem cos_taylor {x : ℝ} (hx : |x| ≤ 1) : |Real.cos x - cosS (x * x) 11| ≤ 1 / dD := by
+  have h := Complex.exp_bound (x := (x : ℂ) * Complex.I) (by simpa using hx) (n := 24) (by norm_num)
   have r := (Complex.abs_re_le_norm _).trans h
-  have e : (∑ m ∈ Finset.range 16, ((x : ℂ) * Complex.I) ^ m / (m.factorial : ℂ)).re =
-      cosS (x * x) 7 := by
+  have e : (∑ m ∈ Finset.range 24, ((x : ℂ) * Complex.I) ^ m / (m.factorial : ℂ)).re =
+      cosS (x * x) 11 := by
     have t : ∀ m : ℕ, ((x : ℂ) * Complex.I) ^ m / (m.factorial : ℂ) =
         ((x ^ m / m.factorial : ℝ) : ℂ) * Complex.I ^ m := by
       intro m
@@ -309,13 +309,13 @@ theorem cos_taylor {x : ℝ} (hx : |x| ≤ 1) : |Real.cos x - cosS (x * x) 7| �
     simp only [t]
     rw [Complex.re_sum]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-    rw [r0 0, r1 0, r2 0, r3 0, r0 1, r1 1, r2 1, r3 1, r0 2, r1 2, r2 2, r3 2, r0 3, r1 3, r2 3, r3 3]
+    rw [r0 0, r1 0, r2 0, r3 0, r0 1, r1 1, r2 1, r3 1, r0 2, r1 2, r2 2, r3 2, r0 3, r1 3, r2 3, r3 3, r0 4, r1 4, r2 4, r3 4, r0 5, r1 5, r2 5, r3 5]
     simp only [cosS, Nat.factorial]
     norm_num
     ring
   rw [Complex.sub_re, Complex.exp_ofReal_mul_I_re, e] at r
   refine r.trans ?_
-  have n1 : ‖(x : ℂ) * Complex.I‖ ^ 16 ≤ 1 := by
+  have n1 : ‖(x : ℂ) * Complex.I‖ ^ 24 ≤ 1 := by
     refine pow_le_one₀ (norm_nonneg _) ?_
     simpa using hx
   refine (mul_le_of_le_one_left (by positivity) n1).trans ?_
@@ -326,15 +326,15 @@ theorem cos_taylor {x : ℝ} (hx : |x| ≤ 1) : |Real.cos x - cosS (x * x) 7| �
 theorem co_is {p : Pl} {n : ℝ} (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) (h0 : 0 < n)
     (h1 : n < 1) : p.co.Is v (Real.cos (Real.pi * n)) := by
   have x := x4_is hv hp hR h0 h1
-  have h := cosH_is hv (x.mul hv x) 7
+  have h := cosH_is hv (x.mul hv x) 11
   have t : |Real.pi * n / 4| ≤ 1 := by
     have := Real.pi_pos
     have := Real.pi_lt_four
     rw [abs_of_pos (by positivity)]
     nlinarith
-  have c : ((cosH (p.x4.mul p.x4) 7).add (Sc.of V4.z 15)).Is v (Real.cos (Real.pi * n / 4)) := by
-    have k : (Sc.of V4.z 15).Is v
-        (Real.cos (Real.pi * n / 4) - cosS (Real.pi * n / 4 * (Real.pi * n / 4)) 7) := by
+  have c : ((cosH (p.x4.mul p.x4) 11).add (Sc.of V4.z 1)).Is v (Real.cos (Real.pi * n / 4)) := by
+    have k : (Sc.of V4.z 1).Is v
+        (Real.cos (Real.pi * n / 4) - cosS (Real.pi * n / 4 * (Real.pi * n / 4)) 11) := by
       refine Sc.is_of ?_
       have z : ev4 v V4.z = 0 := by simp [ev4, V4.z]
       rw [z, sub_zero, abs_mul, abs_of_pos d_pos]

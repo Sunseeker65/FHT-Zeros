@@ -1,4 +1,4 @@
-import FHTZeros.Pack
+import FHTZeros.Digits
 
 /-!
 # Sums and products of rows, and scalars

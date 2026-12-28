@@ -1,4 +1,5 @@
 import FHTZeros.Words
+import FHTZeros.Conv
 
 /-!
 # The series at the bang are correct
@@ -72,19 +73,6 @@ theorem rget_take : ∀ (l : List Row) (m k : ℕ), k < m → rget (l.take m) k 
   | a :: l, 0, k, h => absurd h (by simp)
   | a :: l, m + 1, 0, _ => rfl
   | a :: l, m + 1, k + 1, h => rget_take l m k (by omega)
-
-/-- Size of a row with its error. -/
-def Row.sz (r : Row) : ℕ := r.n + r.e
-
-theorem szR_ge : ∀ (l : List Row) (K : ℕ), ∑ k ∈ Finset.range K, (rget l k).sz ≤ szR l
-  | [], K => by simp [rget, Row.sz, Row.zero, szR]
-  | a :: l, 0 => by simp
-  | a :: l, K + 1 => by
-      rw [Finset.sum_range_succ']
-      have h := szR_ge l K
-      simp only [rget, szR]
-      unfold Row.sz at *
-      omega
 
 theorem szR_real (l : List Row) (K : ℕ) : ∑ k ∈ Finset.range K, ((rget l k).sz : ℝ) ≤ szR l := by
   exact_mod_cast szR_ge l K
@@ -161,9 +149,7 @@ theorem Nm.Is.sm (hv : |v| ≤ 1) {a : Nm} (k : ℤ) (ha : a.Is n v S f) :
         k * ((dD : ℝ) * f s - ∑ j ∈ Finset.range jJ, s ^ j * (p j).eval (s ^ n)) := by
       simp only [eval_mul, eval_intCast]
       rw [mul_sub, Finset.mul_sum]
-      congr 1
-      · ring
-      · exact Finset.sum_congr rfl fun j _ => by ring
+      exact congrArg₂ (fun x y : ℝ => x - y) (by ring) (Finset.sum_congr rfl fun j _ => by ring)
     rw [e, abs_mul]
     refine (mul_le_mul_of_nonneg_left (a3 s s0 s1) (abs_nonneg _)).trans (le_of_eq ?_)
     show _ = ((k.natAbs * a.ep : ℕ) : ℝ) * s ^ jJ
@@ -209,34 +195,14 @@ theorem Nm.is_cst (hv : |v| ≤ 1) {c : Sc} {a : ℝ} (h : c.Is v a) (h0 : S 0 0
 
 /-! ### Products -/
 
-theorem rget_mulR (f h : List Row) : ∀ (k r : ℕ), k ≤ jM → r < k →
-    rget (mulR f h k) r = mkR (jM - k + r + 1) (cvP f h (jM - k + r) (jM - k + r)).1
-      (cvP f h (jM - k + r) (jM - k + r)).2.1
-  | 0, r, _, hr => absurd hr (by simp)
-  | k + 1, 0, _, _ => by simp [mulR, rget]
-  | k + 1, r + 1, hk, hr => by
-      have := rget_mulR f h k r (by omega) (by omega)
-      rw [mulR, rget, this, show jM - k + r = jM - (k + 1) + (r + 1) by omega]
-
-theorem len_mulR (f h : List Row) : ∀ k : ℕ, (mulR f h k).length = k
-  | 0 => rfl
-  | k + 1 => by simp [mulR, len_mulR f h k]
-
-theorem mulB_ok (f h : List Row) : ∀ k : ℕ, mulB f h k = true → ∀ r < k, (cvP f h r r).2.2 < hH
-  | 0, _, r, hr => absurd hr (by simp)
-  | k + 1, e, r, hr => by
-      simp only [mulB, Bool.and_eq_true, Nat.blt_eq] at e
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hr with l | l
-      · exact mulB_ok f h k e.2 r l
-      · rw [l]
-        exact e.1
-
-theorem tlR_eq (f h : List Row) : ∀ c : ℕ, tlR f h c =
-    ∑ i ∈ Finset.range c, (rget f i).sz * szR (h.drop (jM - i))
-  | 0 => by simp [tlR]
-  | c + 1 => by
-      rw [Finset.sum_range_succ, ← tlR_eq f h c, tlR, add_comm]
-      rfl
+/-- **Rounding**, with the digits already found. -/
+theorem Rep.mkN {A : Type*} [CommRing A] {x w : A} {N : A → ℝ} (s : Size x w N) {M b e T : ℕ} {P : ℤ} {q p : A}
+    (h : Rep x w M b P q) (hb : b < hH) (hT : (T : ℤ) = P + (off M : ℕ)) (hp : N ((dD : A) * p - q) ≤ e) :
+    (TM.mkN M T e).Has x w N M p := by
+  obtain ⟨l, h1, h2, h3, h4⟩ := h
+  have k := Rep.mk (e := e) s ⟨l, h1, h2, h3, h4⟩ hb hp
+  rw [h3] at hT k
+  rwa [mkN_eq l h1 (h2.trans_lt hb) hT, ← mkR_eq l h1 (h2.trans_lt hb)]
 
 theorem scale_poly (a : ℝ[X]) : ((dD : ℕ) : ℝ[X]) * (C ((dD : ℝ)⁻¹) * a) = a := by
   have e : ((dD : ℕ) : ℝ[X]) = C (dD : ℝ) := by simp
@@ -253,21 +219,26 @@ theorem nat_div_ge (a : ℕ) : (a : ℝ) / dD ≤ ((a / dD + 1 : ℕ) : ℝ) := 
 theorem Nm.Is.mul (hn : 0 < n) (hv : |v| ≤ 1) {a b : Nm} (ha : a.Is n v S f) (hb : b.Is n v S' g)
     (hS : ∀ j i k l, S j i → S' k l → S'' (j + k) (i + l)) :
     (a.mul b).Is n v S'' fun s => f s * g s := fun q => by
-  have q' : (a.g = true ∧ b.g = true) ∧ mulB a.rs b.rs jM = true := by simpa [Nm.mul] using q
+  have q' : (a.g = true ∧ b.g = true) ∧ (szR a.rs + 1) * (szR b.rs + 1) < hH := by
+    simpa [Nm.mul, Nat.blt_eq] using q
   obtain ⟨l, p, a1, a2, a3⟩ := ha q'.1.1
   obtain ⟨l', p', b1, b2, b3⟩ := hb q'.1.2
-  have B := mulB_ok _ _ _ q'.2
+  have s2 : szR a.rs * szR b.rs < hH := by nlinarith [q'.2]
   have JM : jJ ≤ jM := by unfold jJ jM; norm_num
-  obtain ⟨L, hL⟩ : ∃ L, L = mulR a.rs b.rs jM := ⟨_, rfl⟩
-  have lL : L.length = jM := by rw [hL, len_mulR]
+  obtain ⟨L, hL⟩ : ∃ L, L = mulW jM 0 (mulQ (pkQ (off jM) jJ a.rs) (pkQ (off jM) jJ b.rs))
+    (mulE (pkn a.rs) (pke a.rs) (pkn b.rs) (pke b.rs)) := ⟨_, rfl⟩
+  have lL : L.length = jM := by rw [hL, len_mulW]
   obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ[X], c = fun r => C ((dD : ℝ)⁻¹) *
     ∑ i ∈ Finset.range (r + 1), p i * p' (r - i) := ⟨_, rfl⟩
   -- the rows of the product
   have R : ∀ r < jM, (rget L r).Has X (C v) l1 (r + 1) (c r) := by
     intro r hr
     obtain ⟨y, y1, y2⟩ := cvP_ok (size_poly hv) a.rs b.rs p p' r (fun i _ => a1 i) (fun i _ => b1 i) r le_rfl
-    rw [hL, rget_mulR _ _ jM r le_rfl hr, show jM - jM + r = r by omega]
-    refine Rep.mk (size_poly hv) y1 (B r hr) ?_
+    obtain ⟨n3, T, T1, T2⟩ := mulW_row a.rs b.rs l l' (fun i => (a1 i).ok) (fun i => (b1 i).ok) q'.2 (fun r _ => by
+      obtain ⟨_, ⟨l, l1, l2, l3, _⟩, _⟩ := cvP_ok (size_poly hv) a.rs b.rs p p' r (fun i _ => a1 i) (fun i _ => b1 i) r le_rfl
+      exact ⟨l, l1, l2, l3⟩) hr
+    rw [hL, T2]
+    refine Rep.mkN (size_poly hv) y1 n3 T1 ?_
     rw [hc]
     show l1 (((dD : ℕ) : ℝ[X]) * (C ((dD : ℝ)⁻¹) * _) - y) ≤ _
     rw [scale_poly]
@@ -275,7 +246,7 @@ theorem Nm.Is.mul (hn : 0 < n) (hv : |v| ≤ 1) {a b : Nm} (ha : a.Is n v S f) (
   have T : (a.mul b).rs = L.take jJ := by
     rw [hL]
     rfl
-  have E : (a.mul b).ep = (tlR a.rs b.rs jM + szR a.rs * b.ep + a.ep * (szR b.rs + b.ep)) / dD + 1 +
+  have E : (a.mul b).ep = (tlQ (pkn a.rs + pke a.rs) (pkn b.rs + pke b.rs) + szR a.rs * b.ep + a.ep * (szR b.rs + b.ep)) / dD + 1 +
       szR (L.drop jJ) := by
     rw [hL]
     rfl
@@ -365,8 +336,8 @@ theorem Nm.Is.mul (hn : 0 < n) (hv : |v| ≤ 1) {a b : Nm} (ha : a.Is n v S f) (
       ring
     have tail : |(∑ i ∈ Finset.range jM, A i) * (∑ i ∈ Finset.range jM, D i) -
         ∑ i ∈ Finset.range jM, ∑ k ∈ Finset.range (jM - i), A i * D k| ≤
-        (tlR a.rs b.rs jM : ℕ) * s ^ jJ := by
-      rw [Finset.sum_mul, ← Finset.sum_sub_distrib, tlR_eq]
+        (tlQ (pkn a.rs + pke a.rs) (pkn b.rs + pke b.rs) : ℕ) * s ^ jJ := by
+      rw [Finset.sum_mul, ← Finset.sum_sub_distrib, ← tlQ_ok a.rs b.rs l l' s2]
       push_cast
       rw [Finset.sum_mul]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi => ?_)
@@ -375,21 +346,17 @@ theorem Nm.Is.mul (hn : 0 < n) (hv : |v| ≤ 1) {a b : Nm} (ha : a.Is n v S f) (
           ∑ k ∈ Finset.range (jM - i), D k + ∑ k ∈ Finset.range i, D (jM - i + k) := by
         rw [← Finset.sum_range_add, show jM - i + i = jM by omega]
       rw [sp, ← Finset.mul_sum, mul_add, add_sub_cancel_left, abs_mul]
-      have t1 : |∑ k ∈ Finset.range i, D (jM - i + k)| ≤ s ^ (jM - i) * szR (b.rs.drop (jM - i)) := by
+      have t1 : |∑ k ∈ Finset.range i, D (jM - i + k)| ≤
+          s ^ (jM - i) * ∑ k ∈ Finset.range i, ((rget b.rs (jM - i + k)).sz : ℝ) := by
         refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        refine (Finset.sum_le_sum (g := fun k => s ^ (jM - i) *
-          ((rget (b.rs.drop (jM - i)) k).sz : ℝ)) fun k _ => ?_).trans ?_
-        · refine (Db _).trans ?_
-          rw [rget_drop]
-          exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one s0 s1 (Nat.le_add_right _ _))
-            (Nat.cast_nonneg _)
-        · rw [← Finset.mul_sum]
-          exact mul_le_mul_of_nonneg_left (szR_real _ _) (pow_nonneg s0 _)
+        rw [Finset.mul_sum]
+        refine Finset.sum_le_sum fun k _ => (Db _).trans ?_
+        exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one s0 s1 (Nat.le_add_right _ _)) (Nat.cast_nonneg _)
       refine (mul_le_mul (Ab i) t1 (abs_nonneg _) (mul_nonneg (pow_nonneg s0 _) (Nat.cast_nonneg _))).trans ?_
-      rw [show s ^ i * ((rget a.rs i).sz : ℝ) * (s ^ (jM - i) * (szR (b.rs.drop (jM - i)) : ℝ)) =
-        ((rget a.rs i).sz : ℝ) * szR (b.rs.drop (jM - i)) * (s ^ i * s ^ (jM - i)) by ring, ← pow_add,
-        show i + (jM - i) = jM by omega]
-      exact mul_le_mul_of_nonneg_left (ge JM) (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+      rw [show s ^ i * ((rget a.rs i).sz : ℝ) * (s ^ (jM - i) * ∑ k ∈ Finset.range i, ((rget b.rs (jM - i + k)).sz : ℝ)) =
+        ((rget a.rs i).sz : ℝ) * (∑ k ∈ Finset.range i, ((rget b.rs (jM - i + k)).sz : ℝ)) * (s ^ i * s ^ (jM - i)) by ring,
+        ← pow_add, show i + (jM - i) = jM by omega, ← Finset.mul_sum]
+      exact mul_le_mul_of_nonneg_left (ge JM) (mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _))
     have hi : |∑ r ∈ Finset.range jM, s ^ r * (c r).eval (s ^ n) -
         ∑ r ∈ Finset.range jJ, s ^ r * (c r).eval (s ^ n)| ≤ szR (L.drop jJ) * s ^ jJ := by
       have sp : jM = jJ + (jM - jJ) := by omega
@@ -438,7 +405,7 @@ theorem Nm.Is.mul (hn : 0 < n) (hv : |v| ≤ 1) {a b : Nm} (ha : a.Is n v S f) (
       refine (abs_add_le _ _).trans (add_le_add sD (eb.trans ?_))
       exact mul_le_of_le_one_right (Nat.cast_nonneg _) (pow_le_one₀ s0 s1)
     have big : |sa * sb - m1 + sa * rb + ra * (sb + rb)| ≤
-        ((tlR a.rs b.rs jM + szR a.rs * b.ep + a.ep * (szR b.rs + b.ep) : ℕ) : ℝ) * s ^ jJ := by
+        ((tlQ (pkn a.rs + pke a.rs) (pkn b.rs + pke b.rs) + szR a.rs * b.ep + a.ep * (szR b.rs + b.ep) : ℕ) : ℝ) * s ^ jJ := by
       refine (abs_add_le _ _).trans ((add_le_add ((abs_add_le _ _).trans (add_le_add tail
         (?_ : _ ≤ (szR a.rs : ℝ) * (b.ep * s ^ jJ)))) (?_ : _ ≤ a.ep * s ^ jJ * (szR b.rs + b.ep))).trans
           (le_of_eq ?_))
@@ -450,7 +417,7 @@ theorem Nm.Is.mul (hn : 0 < n) (hv : |v| ≤ 1) {a b : Nm} (ha : a.Is n v S f) (
         ring
     refine (abs_add_le _ _).trans ?_
     rw [abs_div, abs_of_pos d_pos]
-    have fl := nat_div_ge (tlR a.rs b.rs jM + szR a.rs * b.ep + a.ep * (szR b.rs + b.ep))
+    have fl := nat_div_ge (tlQ (pkn a.rs + pke a.rs) (pkn b.rs + pke b.rs) + szR a.rs * b.ep + a.ep * (szR b.rs + b.ep))
     have h1 := div_le_div_of_nonneg_right big d_pos.le
     rw [mul_div_right_comm] at h1
     have h2 := mul_le_mul_of_nonneg_right fl sJ
