@@ -200,7 +200,7 @@ variable {n : ℝ} (h0 : 0 < n) (h1 : n < 1) (hF : Free [2, 3, 4, 5, 6, 7] n)
   (z : ¬Audible (7 * (n + 1)) (cSevenDensity n))
 include h0 h1 hF z
 
-theorem seven_part1 (lo : (0 : ℝ) ≤ 42000 * n) : (4098 : ℝ) < 42000 * n := by
+theorem seven_part1 : (4098 : ℝ) < 42000 * n := by
   have s001 := seven_step h0 h1 hF z s001a s001c 0 200 rfl (by decide) s001_ok (by norm_num)
     (by push_cast; linarith)
   norm_num at s001
@@ -744,7 +744,7 @@ theorem cSeven_zero : (4098 < 42000 * n ∧ 42000 * n < 4104) ∨
     (22922 < 42000 * n ∧ 42000 * n < 22930) ∨
     (29370 < 42000 * n ∧ 42000 * n < 29377) ∨
     (37003 < 42000 * n ∧ 42000 * n < 37010) := by
-  have a1 := seven_part1 h0 h1 hF z (by linarith)
+  have a1 := seven_part1 h0 h1 hF z
   rcases lt_or_ge (42000 * n) 4104 with g1 | g1
   · exact Or.inl ⟨a1, g1⟩
   have a2 := seven_part2 h0 h1 hF z g1
