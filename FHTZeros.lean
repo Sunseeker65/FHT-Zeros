@@ -37,3 +37,4 @@ import FHTZeros.SevenForm
 import FHTZeros.SevenProgram
 import FHTZeros.SevenChain
 import FHTZeros.SevenValue
+import FHTZeros.SevenDNumber
