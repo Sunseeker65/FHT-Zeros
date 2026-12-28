@@ -79,7 +79,7 @@ jobs:
               grep -hoE 'AUDIT .*' audit.log
               echo
               echo "Proved: AimFive (C5 and D5 are never both zero), theorem aim_five."
-              echo "Not proved yet: AimSeven (the same for C7 and D7). It is a definition."
+              echo "Proved: AimSeven (C7 and D7 are never both zero), theorem aim_seven."
             else
               echo "## RED"
             fi
