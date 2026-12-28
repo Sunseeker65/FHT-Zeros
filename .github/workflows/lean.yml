@@ -75,8 +75,8 @@ jobs:
               echo "## GREEN"
               grep -hoE 'AUDIT .*' audit.log
               echo
-              echo "Proved: the integrand of C5 as four cosines with functions >= 0, one bound for all n."
-              echo "Not proved yet: AimFive and AimSeven (C and D never both zero). They are definitions."
+              echo "Proved: AimFive (C5 and D5 are never both zero), theorem aim_five."
+              echo "Not proved yet: AimSeven (the same for C7 and D7). It is a definition."
             else
               echo "## RED"
             fi

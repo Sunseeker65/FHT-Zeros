@@ -6,7 +6,8 @@ the values of n where the prefactor C₅ (sixth powers of the masses) or C₇ (e
 
 **The aim.** C₅ and D₅ are never both zero, and C₇ and D₇ are never both zero (`AimFive`, `AimSeven`
 in `FHTZeros/Definitions.lean`). Where the zeros lie, and how many there are, is not needed.
-**These two statements are not proved yet.** They are definitions.
+**`AimFive` is proved** (`aim_five` in `FHTZeros/AimFive.lean`). **`AimSeven` is not proved yet**; it is a
+definition.
 
 | Module | Content |
 | --- | --- |
@@ -18,6 +19,12 @@ in `FHTZeros/Definitions.lean`). Where the zeros lie, and how many there are, is
 | `Uniform.lean` | The numbers K₀, I₁, D of the chain have this property; bounds for K₀ for all n from 1/3 to 2/3. |
 | `Finite.lean`, `Expand.lean` | The finite part: when it exists, why it is unique, and that `Audible` means it is not zero. |
 | `FiveNumber.lean` | `five_number`, `five_audible`: C₅ exists outside the collisions, and `Audible` says exactly C₅ ≠ 0. |
+| `AimFive.lean` | **`aim_five : AimFive`**. |
+| `FiveRange.lean` | `cFive_zero`: C₅ can vanish only for n between 14142/30000 and 14235/30000 or between 15694/30000 and 15787/30000. |
+| `FiveProgram.lean`, `DProgram.lean` | The programs that compute C₅ and D₅ for a whole interval of n, with an error bound. |
+| `FiveChain.lean`, `FiveValue.lean`, `DChain.lean`, `DValue.lean`, `Quart.lean`, `Hats.lean` | The proof that these programs compute C₅ and D₅. |
+| `FiveCells01.lean` to `FiveCells15.lean`, `DCell1.lean` to `DCell3.lean` | The intervals. The Lean kernel runs the programs (`decide +kernel`). The lists of numbers need no trust: the programs measure their errors. |
+| `Pack.lean` to `Value.lean` | Exact arithmetic with packed integers, series at t = 0, Chebyshev sums for large t, each with its error bound. |
 
 The closed form of the chain comes from [FHT-Numerics](https://github.com/Sunseeker65/FHT-Numerics),
 fixed to one commit in `lakefile.toml`. GitHub Actions builds everything with Lean 4.36.0 and
