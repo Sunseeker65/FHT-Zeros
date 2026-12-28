@@ -309,32 +309,36 @@ def Fm.one : Fm :=
 
 /-! ### The finite part of the words -/
 
-/-- For one word: the numbers `dD` R/(A + Bν), or with `pole` ν `dD` R/(A + Bν): positive part, negative part,
-error, a lower bound for |A + Bν|. -/
-def vR (pole : Bool) (R : ℕ) (A B : ℤ) : ℕ × ℕ × ℕ × ℕ :=
-  let a := A.natAbs
-  let b := B.natAbs
-  match pole, a with
-  | true, 0 =>
-    let c := Nat.div (Nat.mul dD R) b
-    match B with
-    | Int.ofNat _ => (c, 0, 1, b)
-    | Int.negSucc _ => (0, c, 1, b)
-  | _, _ =>
-    let a0 := Nat.div (Nat.mul dD R) a
-    let a1 := Nat.div (Nat.mul a0 b) a
-    let a2 := Nat.div (Nat.mul a1 b) a
+/-- `dD` R/(a + bν) for a > b, or with `pole` ν `dD` R/(a + bν): the words with an even place, minus the
+words with an odd place; the error; a − b. -/
+def vE (pole : Bool) (R a b : ℕ) : ℕ × ℕ × ℕ × ℕ :=
+  let a0 := Nat.div (Nat.mul dD R) a
+  let a1 := Nat.div (Nat.mul a0 b) a
+  let a2 := Nat.div (Nat.mul a1 b) a
+  let D := Nat.sub a b
+  match pole with
+  | true => (Nat.shiftLeft (Nat.add a0 (Nat.shiftLeft a2 (Nat.mul 2 lB))) lB, Nat.shiftLeft a1 (Nat.mul 2 lB),
+      Nat.add 12 (Nat.div (Nat.mul (Nat.add a2 4) b) D), D)
+  | false =>
     let a3 := Nat.div (Nat.mul a2 b) a
-    let D := Nat.sub a b
-    let ev := Nat.add a0 (Nat.shiftLeft a2 (Nat.mul 2 lB))
-    let od := cond pole (Nat.shiftLeft a1 lB) (Nat.shiftLeft (Nat.add a1 (Nat.shiftLeft a3 (Nat.mul 2 lB))) lB)
-    let t := Nat.add 12 (Nat.div (Nat.mul (Nat.add (cond pole a2 a3) 4) b) D)
-    let sh := fun x => cond pole (Nat.shiftLeft x lB) x
+    (Nat.add a0 (Nat.shiftLeft a2 (Nat.mul 2 lB)), Nat.shiftLeft (Nat.add a1 (Nat.shiftLeft a3 (Nat.mul 2 lB))) lB,
+      Nat.add 12 (Nat.div (Nat.mul (Nat.add a3 4) b) D), D)
+
+/-- The same for integers A, B: positive part, negative part, error, a lower bound for |A + Bν|. -/
+def vR (pole : Bool) (R : ℕ) (A B : ℤ) : ℕ × ℕ × ℕ × ℕ :=
+  match pole && Nat.beq A.natAbs 0 with
+  | true =>
+    let c := Nat.div (Nat.mul dD R) B.natAbs
+    match B with
+    | Int.ofNat _ => (c, 0, 1, B.natAbs)
+    | Int.negSucc _ => (0, c, 1, B.natAbs)
+  | false =>
+    let q := vE pole R A.natAbs B.natAbs
     match A, B with
-    | Int.ofNat _, Int.ofNat _ => (sh ev, sh od, t, D)
-    | Int.ofNat _, Int.negSucc _ => (sh (Nat.add ev od), 0, t, D)
-    | Int.negSucc _, Int.ofNat _ => (0, sh (Nat.add ev od), t, D)
-    | Int.negSucc _, Int.negSucc _ => (sh od, sh ev, t, D)
+    | Int.ofNat _, Int.ofNat _ => q
+    | Int.ofNat _, Int.negSucc _ => (Nat.add q.1 q.2.1, 0, q.2.2)
+    | Int.negSucc _, Int.ofNat _ => (0, Nat.add q.1 q.2.1, q.2.2)
+    | Int.negSucc _, Int.negSucc _ => (q.2.1, q.1, q.2.2)
 
 /-- One row; `sk` says which words are left out. Positive part, negative part, the sum of the errors, the sum
 of the bounds `dD` R/|A + Bν|, all bounds are > 0. -/
@@ -361,7 +365,7 @@ def nVal (p : Pl) (pole : Bool) (sk : ℕ → ℕ → Bool) (P : ℤ) : ℕ → 
       (Int.toNat (Int.add r.P (Int.ofNat (off j1))))
     (Nat.add q.1 s.1, Nat.add q.2.1 s.2.1,
       Nat.add (Nat.add (Nat.mul r.n q.2.2.1) (Nat.mul r.e q.2.2.2.1)) s.2.2.1,
-      Nat.add (Nat.mul r.n q.2.2.2.1) s.2.2.2.1, and q.2.2.2.2 s.2.2.2.2)
+      Nat.add (Nat.mul r.n (Nat.add q.2.2.2.1 1)) s.2.2.2.1, and q.2.2.2.2 s.2.2.2.2)
 
 def Nm.val (p : Pl) (pole : Bool) (sk : ℕ → ℕ → Bool) (c P : ℤ) (f : Nm) : Sc :=
   let s := nVal p pole sk P 0 (Int.neg (Int.mul c (Int.ofNat p.R))) f.rs

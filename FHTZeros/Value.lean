@@ -1,4 +1,4 @@
-import FHTZeros.NearInt
+import FHTZeros.Quot
 
 /-!
 # The finite part from the series at the bang
@@ -159,236 +159,176 @@ set_option linter.unusedVariables false
 
 variable {n v : ℝ} {S : ℕ → ℕ → Prop} {f : ℝ → ℝ} {p : Pl}
 
-/-! ### One word -/
-
-/-- The factor ν at a collision. -/
-def pf (pole : Bool) (v : ℝ) : ℝ := if pole then v else 1
-
-theorem wVal_ok (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) (pole : Bool) (jc mp : ℤ) (w : V4)
-    (h0 : (jc : ℝ) + mp * n ≠ 0) (hd : 0 < (wVal p pole jc mp w).2.2) :
-    |pf pole v * (ev4 v w / (jc + mp * n)) - ev4 v (wVal p pole jc mp w).1| ≤ ((wVal p pole jc mp w).2.1 : ℕ) ∧
-      |pf pole v / (jc + mp * n)| ≤ p.R / ((wVal p pole jc mp w).2.2 : ℕ) := by
-  have R0 : (0 : ℝ) < p.R := by exact_mod_cast hR
-  obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = jc + mp * n := ⟨_, rfl⟩
-  obtain ⟨A, hA⟩ : ∃ A : ℤ, A = jc * p.R + mp * p.N0 := ⟨_, rfl⟩
-  obtain ⟨B, hB⟩ : ∃ B : ℤ, B = mp * p.W := ⟨_, rfl⟩
-  have AB : (A : ℝ) + B * v = p.R * δ := by
-    have : (p.R : ℝ) * n = p.N0 + p.W * v := hp
-    rw [hA, hB, hδ]
-    push_cast
-    linear_combination (-(mp : ℝ)) * this
-  rw [← hδ] at h0 ⊢
-  unfold wVal at hd ⊢
-  simp only [← hA, ← hB] at hd ⊢
-  by_cases a0 : A = 0
-  · simp only [a0, beq_self_eq_true, ite_true] at hd ⊢
-    cases pole with
-    | false => simp at hd
-    | true =>
-      simp only [ite_true] at hd ⊢
-      have B0 : B ≠ 0 := by
-        intro h
-        rw [h] at hd
-        simp at hd
-      have B0' : (B : ℝ) ≠ 0 := by exact_mod_cast B0
-      rw [a0, Int.cast_zero, zero_add] at AB
-      have q : pf true v / δ = p.R / B := by
-        show v / δ = _
-        rw [div_eq_div_iff h0 B0']
-        linarith
-      constructor
-      · have := fd_err hv ⟨p.R * w.a, p.R * w.b, p.R * w.c, p.R * w.d⟩ B0
-        rw [show pf true v * (ev4 v w / δ) = pf true v / δ * ev4 v w by ring, q]
-        rw [show ev4 v ⟨p.R * w.a, p.R * w.b, p.R * w.c, p.R * w.d⟩ / (B : ℝ) = p.R / B * ev4 v w by
-          unfold ev4
-          push_cast
-          ring] at this
-        exact_mod_cast this
-      · rw [q, abs_div, abs_of_pos R0]
-        exact le_of_eq (by rw [Nat.cast_natAbs, Int.cast_abs])
-  · have a1 : (A == 0) = false := by simpa using a0
-    simp only [a1] at hd ⊢
-    have m0 : 0 < A.natAbs - B.natAbs := by
-      cases pole <;> simpa using hd
-    obtain ⟨m, hm⟩ : ∃ m, m = A.natAbs - B.natAbs := ⟨_, rfl⟩
-    rw [← hm] at m0
-    have mr : (0 : ℝ) < m := by exact_mod_cast m0
-    have big : (m : ℝ) ≤ |(p.R : ℝ) * δ| := by
-      have e1 : (m : ℝ) + |(B : ℝ)| = |(A : ℝ)| := by
-        have : m + B.natAbs = A.natAbs := by omega
-        have : ((m + B.natAbs : ℕ) : ℝ) = (A.natAbs : ℕ) := by exact_mod_cast this
-        push_cast [Nat.cast_natAbs] at this
-        exact this
-      have e2 : |(B : ℝ) * v| ≤ |(B : ℝ)| := by
-        rw [abs_mul]
-        exact mul_le_of_le_one_right (abs_nonneg _) hv
-      have e3 := abs_sub_abs_le_abs_add (A : ℝ) (B * v)
-      rw [AB] at e3
-      linarith
-    have tv : |pf pole v| ≤ 1 := by cases pole <;> simp [pf, hv]
-    have second : |pf pole v / δ| ≤ p.R / (m : ℕ) := by
-      rw [abs_div, div_le_div_iff₀ (abs_pos.2 h0) mr]
-      rw [abs_mul, abs_of_pos R0] at big
-      calc |pf pole v| * m ≤ 1 * m := mul_le_mul_of_nonneg_right tv mr.le
-        _ ≤ _ := by linarith
-    have dv := V4.dv_err hv p.R A B w
-    obtain ⟨q, hq⟩ : ∃ q, q = w.dv p.R A B := ⟨_, rfl⟩
-    rw [← hq, AB] at dv
-    have first : |ev4 v w / δ - ev4 v q.1| ≤ ((q.2 / m + 1 : ℕ) : ℝ) := by
-      have e : ev4 v w / δ - ev4 v q.1 = (((p.R : ℤ) : ℝ) * ev4 v w - p.R * δ * ev4 v q.1) / (p.R * δ) := by
-        push_cast
-        field_simp
-      rw [e, abs_div, div_le_iff₀ (mr.trans_le big)]
-      have fl : q.2 < q.2 / m * m + m := Nat.lt_div_mul_add m0
-      have fl2 : (q.2 : ℝ) ≤ ((q.2 / m + 1 : ℕ) : ℝ) * m := by
-        have : q.2 ≤ (q.2 / m + 1) * m := by
-          rw [add_mul, one_mul]
-          exact fl.le
-        exact_mod_cast this
-      exact dv.trans (fl2.trans (mul_le_mul_of_nonneg_left big (Nat.cast_nonneg _)))
-    rw [← hq, ← hm]
-    cases pole with
-    | false =>
-      refine ⟨?_, second⟩
-      show |1 * (ev4 v w / δ) - ev4 v q.1| ≤ _
-      rw [one_mul]
-      exact first
-    | true =>
-      refine ⟨?_, second⟩
-      show |v * (ev4 v w / δ) - ev4 v ⟨0, q.1.a, q.1.b, q.1.c⟩| ≤ ((q.2 / m + 1 + q.1.d.natAbs : ℕ) : ℝ)
-      have e : v * (ev4 v w / δ) - ev4 v ⟨0, q.1.a, q.1.b, q.1.c⟩ =
-          v * (ev4 v w / δ - ev4 v q.1) + v * v * v * v * q.1.d := by
-        unfold ev4
-        push_cast
-        ring
-      have p4 : |v * v * v * v| ≤ 1 := by
-        have : |v * v * v * v| = |v| ^ 4 := by
-          simp only [abs_mul]
-          ring
-        rw [this]
-        exact pow_le_one₀ (abs_nonneg _) hv
-      rw [e]
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_mul (v * v * v * v), Nat.cast_add (q.2 / m + 1), Nat.cast_natAbs, Int.cast_abs]
-      exact add_le_add ((mul_le_of_le_one_left (abs_nonneg _) hv).trans first)
-        (mul_le_of_le_one_left (abs_nonneg _) p4)
-
 /-! ### One row -/
 
-theorem rVal_ok (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) (pole : Bool) (sk : ℕ → Bool) (jc P : ℤ) :
-    ∀ (l : List V4) (i0 : ℕ), (∀ k < l.length, (jc : ℝ) + ((i0 + k : ℕ) - P : ℤ) * n ≠ 0) →
-    0 < (rVal p pole sk jc P i0 l).2.2 →
-    |∑ k ∈ Finset.range l.length, (if sk (i0 + k) then 0 else
-      pf pole v * (ev4 v (l.getD k V4.z) / (jc + ((i0 + k : ℕ) - P : ℤ) * n))) -
-      ev4 v (rVal p pole sk jc P i0 l).1| ≤ ((rVal p pole sk jc P i0 l).2.1 : ℕ) ∧
-    ∀ k < l.length, sk (i0 + k) = false →
-      |pf pole v / (jc + ((i0 + k : ℕ) - P : ℤ) * n)| ≤ p.R / ((rVal p pole sk jc P i0 l).2.2 : ℕ)
-  | [], i0, _, _ => by simp [rVal, ev4, V4.z]
-  | w :: l, i0, h, hd => by
-      have R0 : (0 : ℝ) < p.R := by exact_mod_cast hR
-      have h' : ∀ k < l.length, (jc : ℝ) + ((i0 + 1 + k : ℕ) - P : ℤ) * n ≠ 0 := by
-        intro k hk
-        have := h (k + 1) (by simpa using hk)
-        rwa [show i0 + (k + 1) = i0 + 1 + k by ring] at this
-      have ih := rVal_ok hv hp hR pole sk jc P l (i0 + 1) h'
-      have sm : ∀ F : ℕ → V4 → ℝ, ∑ k ∈ Finset.range (w :: l).length, F (i0 + k) ((w :: l).getD k V4.z) =
-          ∑ k ∈ Finset.range l.length, F (i0 + 1 + k) (l.getD k V4.z) + F i0 w := by
-        intro F
-        rw [List.length_cons, Finset.sum_range_succ']
-        simp only [List.getD_cons_succ, List.getD_cons_zero, add_zero]
-        congr 1
-        exact Finset.sum_congr rfl fun k _ => by rw [show i0 + (k + 1) = i0 + 1 + k by ring]
-      rw [sm fun i x => if sk i then 0 else pf pole v * (ev4 v x / (jc + ((i : ℕ) - P : ℤ) * n))]
-      obtain ⟨r, hr⟩ : ∃ r, r = rVal p pole sk jc P (i0 + 1) l := ⟨_, rfl⟩
+theorem rVal_ok (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) (pole : Bool) (sk : ℕ → Bool) (δ : ℕ → ℝ)
+    (hδ : ∀ i, δ (i + 1) = δ i + n) : ∀ (K : ℕ) (l : List V4) (m : ℕ) (A B : ℤ) (T : ℕ), l.length ≤ K → nL l < hH →
+    (A : ℝ) + B * v = p.R * δ m → (∀ k < K, δ (m + k) ≠ 0) → (T : ℤ) = pkL l + (off K : ℕ) →
+    (rVal pole sk p.R p.N0 p.W K m A B T).2.2.2.2 = true →
+    ∃ y : V7, (((rVal pole sk p.R p.N0 p.W K m A B T).1 : ℕ) : ℤ) - ((rVal pole sk p.R p.N0 p.W K m A B T).2.1 : ℕ) =
+        ev7 (bB : ℤ) y ∧ y.n ≤ nL l * (4 * (rVal pole sk p.R p.N0 p.W K m A B T).2.2.2.1) ∧
+      |∑ k ∈ Finset.range K, (if sk (m + k) then 0 else pf pole v * (dD * (ev4 v (l.getD k V4.z) / δ (m + k)))) - ev7 v y| ≤
+        (nL l : ℝ) * ((rVal pole sk p.R p.N0 p.W K m A B T).2.2.1 : ℕ) ∧
+      ∀ k < K, sk (m + k) = false → |pf pole v * (dD / δ (m + k))| ≤ ((rVal pole sk p.R p.N0 p.W K m A B T).2.2.2.1 : ℕ)
+  | 0, l, m, A, B, T, _, _, _, _, _, _ => ⟨V7.z, by simp [rVal, ev7_z], by simp [V7.n, V7.z], by simp [rVal, ev7_z], by simp⟩
+  | K + 1, l, m, A, B, T, h, hn, hA, h0, hT, ok => by
+      -- the first word, or 0
+      obtain ⟨w, l', lw, ll, hl, nw, ge⟩ : ∃ (w : V4) (l' : List V4), pkL l = pk4 w + (bB7 : ℤ) * pkL l' ∧ l'.length ≤ K ∧
+          nL l = w.n + nL l' ∧ w.n < hH ∧ (l.getD 0 V4.z = w ∧ ∀ k, l.getD (k + 1) V4.z = l'.getD k V4.z) := by
+        cases l with
+        | nil => exact ⟨V4.z, [], by simp [pkL, pk4, V4.z], by simp, by simp [nL, V4.n, V4.z], by simp [V4.n, V4.z, hH], by simp, by simp⟩
+        | cons w l =>
+          have e : w.n + nL l < hH := by simpa [nL] using hn
+          exact ⟨w, l, rfl, by simpa using h, by simp [nL], by omega, by simp, by simp⟩
+      obtain ⟨p1, p2⟩ := peel nw (q := pkL l' + (off K : ℕ)) (T := T) (by
+        rw [hT, lw]
+        simp only [off]
+        push_cast
+        ring)
+      have at' : (p.R : ℝ) * n = p.N0 + p.W * v := hp
+      have hA' : ((A + p.N0 : ℤ) : ℝ) + ((B + p.W : ℤ) : ℝ) * v = p.R * δ (m + 1) := by
+        rw [hδ]
+        push_cast
+        linear_combination hA - at'
+      obtain ⟨r, hr⟩ : ∃ r, r = rVal pole sk p.R p.N0 p.W K (m + 1) (A + p.N0) (B + p.W) (Nat.shiftRight T (sM 1)) := ⟨_, rfl⟩
+      have ih := rVal_ok hv hp hR pole sk δ hδ K l' (m + 1) (A + p.N0) (B + p.W) (Nat.shiftRight T (sM 1)) ll (by omega) hA'
+        (fun k hk => by
+          have := h0 (k + 1) (by omega)
+          rwa [show m + (k + 1) = m + 1 + k by ring] at this) p2
       rw [← hr] at ih
-      by_cases s : sk i0
-      · have e : rVal p pole sk jc P i0 (w :: l) = r := by
-          rw [rVal, hr]
-          simp [s]
-        rw [e] at hd ⊢
-        obtain ⟨a, b⟩ := ih hd
-        simp only [s, ite_true, add_zero]
-        refine ⟨a, fun k hk ks => ?_⟩
-        cases k with
-        | zero => simp [s] at ks
-        | succ k =>
-          rw [show i0 + (k + 1) = i0 + 1 + k by ring] at ks ⊢
-          exact b k (by simpa using hk) ks
-      · obtain ⟨q, hq⟩ : ∃ q, q = wVal p pole jc ((i0 : ℤ) - P) w := ⟨_, rfl⟩
-        have e : rVal p pole sk jc P i0 (w :: l) = (q.1.add r.1, q.2.1 + r.2.1, min q.2.2 r.2.2) := by
-          rw [rVal, hr, hq]
-          simp [s]
-        rw [e] at hd ⊢
-        have hd1 : 0 < q.2.2 := lt_of_lt_of_le hd (min_le_left _ _)
-        have hd2 : 0 < r.2.2 := lt_of_lt_of_le hd (min_le_right _ _)
-        obtain ⟨a, b⟩ := ih hd2
-        have h0 := h 0 (by simp)
-        rw [add_zero] at h0
-        have wv := wVal_ok hv hp hR pole jc ((i0 : ℤ) - P) w h0 (by rwa [← hq])
-        rw [← hq] at wv
-        have s' : sk i0 = false := by simpa using s
-        have mn : ∀ x : ℕ, min q.2.2 r.2.2 ≤ x → (p.R : ℝ) / x ≤ p.R / ((min q.2.2 r.2.2 : ℕ) : ℝ) := fun x hx =>
-          div_le_div_of_nonneg_left R0.le (by exact_mod_cast hd) (by exact_mod_cast hx)
-        constructor
-        · simp only [s']
-          show |_ + pf pole v * (ev4 v w / (jc + (((i0 : ℕ) : ℤ) - P : ℤ) * n)) - ev4 v (q.1.add r.1)| ≤
-            ((q.2.1 + r.2.1 : ℕ) : ℝ)
-          rw [ev4_add, Nat.cast_add]
-          refine le_trans (le_of_eq ?_) ((abs_add_le _ _).trans (add_le_add wv.1 a))
-          congr 1
+      have sm : ∀ F : ℕ → V4 → ℝ, ∑ k ∈ Finset.range (K + 1), F (m + k) (l.getD k V4.z) =
+          ∑ k ∈ Finset.range K, F (m + 1 + k) (l'.getD k V4.z) + F m w := by
+        intro F
+        rw [Finset.sum_range_succ', ge.1, add_zero]
+        refine congrArg (fun x : ℝ => x + F m w) (Finset.sum_congr rfl fun k _ => ?_)
+        rw [ge.2, show m + (k + 1) = m + 1 + k by ring]
+      rw [sm fun i x => if sk i then 0 else pf pole v * (dD * (ev4 v x / δ i))]
+      by_cases s : sk m = true
+      · have e : rVal pole sk p.R p.N0 p.W (K + 1) m A B T = r := by
+          rw [hr, rVal]
+          simp only [s]
+          rfl
+        rw [e] at ok ⊢
+        obtain ⟨y, y1, y2, y3, y4⟩ := ih ok
+        refine ⟨y, y1, y2.trans (Nat.mul_le_mul_right _ (by omega)), ?_, fun k hk ks => ?_⟩
+        · simp only [s, ite_true, add_zero]
+          refine y3.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
+          exact_mod_cast (by omega : nL l' ≤ nL l)
+        · cases k with
+          | zero => rw [add_zero, s] at ks; exact absurd ks (by simp)
+          | succ k =>
+            rw [show m + (k + 1) = m + 1 + k by ring] at ks ⊢
+            exact y4 k (by omega) ks
+      · have s' : sk m = false := by simpa only [Bool.not_eq_true] using s
+        obtain ⟨q, hq⟩ : ∃ q, q = vR pole p.R A B := ⟨_, rfl⟩
+        have e : rVal pole sk p.R p.N0 p.W (K + 1) m A B T = (lo (sM 1) T * q.1 + off1 * q.2.1 + r.1,
+            lo (sM 1) T * q.2.1 + off1 * q.1 + r.2.1, q.2.2.1 + r.2.2.1, dD * p.R / q.2.2.2 + 1 + r.2.2.2.1,
+            and (Nat.blt 0 q.2.2.2) r.2.2.2.2) := by
+          rw [hr, hq, rVal]
+          simp only [s']
+          rfl
+        rw [e] at ok ⊢
+        have ok' : 0 < q.2.2.2 ∧ r.2.2.2.2 = true := by simpa [Nat.blt_eq] using ok
+        obtain ⟨y, y1, y2, y3, y4⟩ := ih ok'.2
+        obtain ⟨u, u1, u2, u3, u4⟩ := vR_ok hv pole hR hA (by simpa using h0 0 (by omega)) (by rw [← hq]; exact ok'.1)
+        rw [← hq] at u1 u2 u3 u4
+        dsimp only
+        refine ⟨(w.mul u).add y, ?_, ?_, ?_, ?_⟩
+        · rw [ev7_add, ev7_mul, ← y1, ← pk4_ev, ← pk4_ev, ← u1]
+          push_cast
+          rw [p1]
           ring
+        · refine (V7.n_add _ _).trans ?_
+          rw [hl]
+          have a := (V4.n_mul w u).trans (Nat.mul_le_mul_left _ u3)
+          have b := Nat.mul_le_mul_left w.n (show 4 * (dD * p.R / q.2.2.2) ≤ 4 * (dD * p.R / q.2.2.2 + 1 + r.2.2.2.1) by omega)
+          have c := Nat.mul_le_mul_left (nL l') (show 4 * r.2.2.2.1 ≤ 4 * (dD * p.R / q.2.2.2 + 1 + r.2.2.2.1) by omega)
+          rw [add_mul]
+          omega
+        · simp only [s']
+          rw [ev7_add, ev7_mul]
+          have a : |pf pole v * (dD * (ev4 v w / δ m)) - ev4 v w * ev4 v u| ≤ w.n * (q.2.2.1 : ℕ) := by
+            rw [show pf pole v * (dD * (ev4 v w / δ m)) - ev4 v w * ev4 v u = ev4 v w * (pf pole v * (dD / δ m) - ev4 v u) by ring, abs_mul]
+            exact mul_le_mul ((size_real (x := 0) (by simp) hv).ev4 w) u2 (abs_nonneg _) (Nat.cast_nonneg _)
+          have b : (nL l : ℝ) = w.n + nL l' := by rw [hl]; push_cast; ring
+          show |_ + pf pole v * (dD * (ev4 v w / δ m)) - _| ≤ _
+          rw [b]
+          have c1 : (0 : ℝ) ≤ (w.n : ℝ) * (r.2.2.1 : ℕ) := by positivity
+          have c2 : (0 : ℝ) ≤ (nL l' : ℝ) * (q.2.2.1 : ℕ) := by positivity
+          refine le_trans (le_of_eq ?_) (((abs_add_le _ _).trans (add_le_add a y3)).trans ?_)
+          · congr 1
+            ring
+          · push_cast
+            linarith
         · intro k hk ks
           cases k with
           | zero =>
             rw [add_zero]
-            exact wv.2.trans (mn _ (min_le_left _ _))
+            refine u4.trans ?_
+            exact_mod_cast (by omega : dD * p.R / q.2.2.2 + 1 ≤ dD * p.R / q.2.2.2 + 1 + r.2.2.2.1)
           | succ k =>
-            rw [show i0 + (k + 1) = i0 + 1 + k by ring] at ks ⊢
-            exact (b k (by simpa using hk) ks).trans (mn _ (min_le_right _ _))
+            rw [show m + (k + 1) = m + 1 + k by ring] at ks ⊢
+            refine (y4 k (by omega) ks).trans ?_
+            exact_mod_cast (by omega : r.2.2.2.1 ≤ dD * p.R / q.2.2.2 + 1 + r.2.2.2.1)
 
 /-! ### All rows -/
 
 theorem nVal_ok (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) (pole : Bool) (sk : ℕ → ℕ → Bool) (c P : ℤ)
     (h0 : ∀ j i : ℕ, i ≤ j → ((j - c : ℤ) : ℝ) + ((i : ℕ) - P : ℤ) * n ≠ 0) :
-    ∀ (rs : List Row) (j0 : ℕ) (q : ℕ → ℝ[X]),
+    ∀ (rs : List Row) (j0 : ℕ) (A : ℤ) (q : ℕ → ℝ[X]), A = (j0 - c) * p.R →
     (∀ k, (rget rs k).Has X (C v) l1 (j0 + k + 1) (q k)) →
-    (nVal p pole sk c P j0 rs).2.2 = true →
-    |∑ k ∈ Finset.range rs.length, ∑ i ∈ Finset.range (j0 + k + 1), (if sk (j0 + k) i then 0 else
-      pf pole v * ((q k).coeff i / (((j0 + k : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) -
-      ev4 v (nVal p pole sk c P j0 rs).1| ≤ ((nVal p pole sk c P j0 rs).2.1 : ℕ)
-  | [], j0, q, _, _ => by simp [nVal, ev4, V4.z]
-  | r :: l, j0, q, H, ok => by
+    (nVal p pole sk P j0 A rs).2.2.2.2 = true → 4 * (nVal p pole sk P j0 A rs).2.2.2.1 < hH →
+    ∃ y : V7, (((nVal p pole sk P j0 A rs).1 : ℕ) : ℤ) - ((nVal p pole sk P j0 A rs).2.1 : ℕ) = ev7 (bB : ℤ) y ∧
+      y.n ≤ 4 * (nVal p pole sk P j0 A rs).2.2.2.1 ∧
+      |∑ k ∈ Finset.range rs.length, ∑ i ∈ Finset.range (j0 + k + 1), (if sk (j0 + k) i then 0 else
+        pf pole v * (dD * ((q k).coeff i / (((j0 + k : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))) - ev7 v y| ≤
+        ((nVal p pole sk P j0 A rs).2.2.1 : ℕ)
+  | [], j0, A, q, _, _, _, _ => ⟨V7.z, by simp [nVal, ev7_z], by simp [V7.n, V7.z], by simp [nVal, ev7_z]⟩
+  | r :: l, j0, A, q, hA, H, ok, sz => by
       have R0 : (0 : ℝ) < p.R := by exact_mod_cast hR
-      obtain ⟨s, hs⟩ : ∃ s, s = nVal p pole sk c P (j0 + 1) l := ⟨_, rfl⟩
-      obtain ⟨u, hu⟩ : ∃ u, u = rVal p pole (sk j0) ((j0 : ℤ) - c) P 0 r.F := ⟨_, rfl⟩
-      have e : nVal p pole sk c P j0 (r :: l) = (u.1.add s.1, u.2.1 + p.R * r.e / u.2.2 + 1 + s.2.1,
-          s.2.2 && Nat.blt 0 u.2.2 && Nat.ble (j0 + 1) r.F.length) := by
-        rw [hs, hu]
+      obtain ⟨s, hs⟩ : ∃ s, s = nVal p pole sk P (j0 + 1) (A + (p.R : ℕ)) l := ⟨_, rfl⟩
+      obtain ⟨T, hT⟩ : ∃ T, T = (r.P + (off (j0 + 1) : ℕ)).toNat := ⟨_, rfl⟩
+      obtain ⟨u, hu⟩ : ∃ u, u = rVal pole (sk j0) p.R p.N0 p.W (j0 + 1) 0 (A - P * p.N0) (-(P * p.W)) T := ⟨_, rfl⟩
+      have e : nVal p pole sk P j0 A (r :: l) = (u.1 + s.1, u.2.1 + s.2.1, r.n * u.2.2.1 + r.e * u.2.2.2.1 + s.2.2.1,
+          r.n * (u.2.2.2.1 + 1) + s.2.2.2.1, and u.2.2.2.2 s.2.2.2.2) := by
+        rw [hs, hu, hT]
         rfl
-      rw [e] at ok ⊢
-      have ok' : (s.2.2 = true ∧ 0 < u.2.2) ∧ j0 + 1 ≤ r.F.length := by
-        simpa [Nat.blt_eq, Nat.ble_eq] using ok
-      obtain ⟨⟨o1, o2⟩, o3⟩ := ok'
+      rw [e] at ok sz ⊢
+      dsimp only at sz ⊢
+      have ok' : u.2.2.2.2 = true ∧ s.2.2.2.2 = true := by simpa using ok
       have hr : r.Has X (C v) l1 (j0 + 1) (q 0) := H 0
-      have len : r.F.length = j0 + 1 := le_antisymm hr.ok.l o3
-      have ih := nVal_ok hv hp hR pole sk c P h0 l (j0 + 1) (fun k => q (k + 1)) (fun k => by
+      have nr : r.n < hH := by nlinarith
+      obtain ⟨y, y1, y2, y3⟩ := nVal_ok hv hp hR pole sk c P h0 l (j0 + 1) (A + (p.R : ℕ)) (fun k => q (k + 1)) (by
+        rw [hA]
+        push_cast
+        ring) (fun k => by
         have := H (k + 1)
-        rwa [show j0 + (k + 1) + 1 = j0 + 1 + k + 1 by ring] at this) (by rwa [← hs])
-      rw [← hs] at ih
-      have rv := rVal_ok hv hp hR pole (sk j0) ((j0 : ℤ) - c) P r.F 0 (fun k hk => by
-        rw [zero_add]
-        exact h0 j0 k (by omega)) (by rwa [← hu])
-      rw [← hu, len] at rv
-      simp only [zero_add] at rv
-      obtain ⟨rv1, rv2⟩ := rv
+        rwa [show j0 + (k + 1) + 1 = j0 + 1 + k + 1 by ring] at this) (by rw [← hs]; exact ok'.2) (by rw [← hs]; omega)
+      rw [← hs] at y1 y2 y3
+      obtain ⟨δ, hδ⟩ : ∃ δ : ℕ → ℝ, δ = fun i => (((j0 : ℕ) - c : ℤ) : ℝ) + ((i : ℕ) - P : ℤ) * n := ⟨_, rfl⟩
+      obtain ⟨z, z1, z2, z3, z4⟩ := rVal_ok hv hp hR pole (sk j0) δ (fun i => by rw [hδ]; push_cast; ring) (j0 + 1) r.F 0
+        (A - P * p.N0) (-(P * p.W)) T hr.ok.l (hr.ok.n.trans_lt nr) (by
+          have at' : (p.R : ℝ) * n = p.N0 + p.W * v := hp
+          rw [hδ, hA]
+          push_cast
+          linear_combination (P : ℝ) * at') (fun k hk => by
+          rw [hδ, zero_add]
+          exact h0 j0 k (by omega)) (by
+          rw [hT, Int.toNat_of_nonneg (hr.ok.pk.pos nr).1, hr.ok.P]) (by rw [← hu]; exact ok'.1)
+      rw [← hu] at z1 z2 z3 z4
+      simp only [zero_add] at z3 z4
+      refine ⟨z.add y, ?_, ?_, ?_⟩
+      · rw [ev7_add, ← y1, ← z1]
+        push_cast
+        ring
+      · refine (V7.n_add _ _).trans ?_
+        have := z2.trans (Nat.mul_le_mul_right _ hr.ok.n)
+        nlinarith
       -- the error of the row
-      have er : |∑ i ∈ Finset.range (j0 + 1), (if sk j0 i then 0 else
-          pf pole v * ((q 0).coeff i / (((j0 : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) -
-          ∑ i ∈ Finset.range (j0 + 1), (if sk j0 i then 0 else
-          pf pole v * (ev4 v (r.F.getD i V4.z) / (((j0 : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))| ≤
-          ((p.R * r.e / u.2.2 + 1 : ℕ) : ℝ) := by
+      have er : |∑ i ∈ Finset.range (j0 + 1), (if sk j0 i then 0 else pf pole v * (dD * ((q 0).coeff i / δ i))) -
+          ∑ i ∈ Finset.range (j0 + 1), (if sk j0 i then 0 else pf pole v * (dD * (ev4 v (r.F.getD i V4.z) / δ i)))| ≤
+          (r.e : ℝ) * (u.2.2.2.1 : ℕ) := by
         rw [← Finset.sum_sub_distrib]
-        have u0 : (0 : ℝ) < (u.2.2 : ℕ) := by exact_mod_cast o2
         have b2 : ∑ i ∈ Finset.range (j0 + 1), |(q 0).coeff i - ev4 v (r.F.getD i V4.z)| ≤ r.e := by
           have h2 := hr.h
           obtain ⟨g, hg⟩ : ∃ g, g = q 0 - eL X (C v) r.F := ⟨_, rfl⟩
@@ -399,53 +339,44 @@ theorem nVal_ok (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R) (pole : Bool) (s
           refine Finset.sum_congr rfl fun i _ => ?_
           rw [hg, coeff_sub, coeff_eL]
         refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        refine (Finset.sum_le_sum (g := fun i => |(q 0).coeff i - ev4 v (r.F.getD i V4.z)| * (p.R / (u.2.2 : ℕ)))
+        refine (Finset.sum_le_sum (g := fun i => |(q 0).coeff i - ev4 v (r.F.getD i V4.z)| * (u.2.2.2.1 : ℕ))
           fun i hi => ?_).trans ?_
-        · by_cases s : sk j0 i
+        · by_cases s : sk j0 i = true
           · simp only [s, ite_true, sub_zero, abs_zero]
             positivity
-          · have s' : sk j0 i = false := by simpa using s
+          · have s' : sk j0 i = false := by simpa only [Bool.not_eq_true] using s
             simp only [s']
             show |pf pole v * _ - pf pole v * _| ≤ _
-            rw [show pf pole v * ((q 0).coeff i / ((((j0 : ℕ) : ℤ) - c : ℤ) + (((i : ℕ) : ℤ) - P : ℤ) * n)) -
-              pf pole v * (ev4 v (r.F.getD i V4.z) / ((((j0 : ℕ) : ℤ) - c : ℤ) + (((i : ℕ) : ℤ) - P : ℤ) * n)) =
-              ((q 0).coeff i - ev4 v (r.F.getD i V4.z)) *
-              (pf pole v / ((((j0 : ℕ) : ℤ) - c : ℤ) + (((i : ℕ) : ℤ) - P : ℤ) * n)) by ring, abs_mul]
-            exact mul_le_mul_of_nonneg_left (rv2 i (Finset.mem_range.1 hi) s') (abs_nonneg _)
+            rw [show pf pole v * (dD * ((q 0).coeff i / δ i)) - pf pole v * (dD * (ev4 v (r.F.getD i V4.z) / δ i)) =
+              ((q 0).coeff i - ev4 v (r.F.getD i V4.z)) * (pf pole v * (dD / δ i)) by ring, abs_mul]
+            exact mul_le_mul_of_nonneg_left (z4 i (Finset.mem_range.1 hi) s') (abs_nonneg _)
         · rw [← Finset.sum_mul]
-          refine (mul_le_mul_of_nonneg_right b2 (by positivity)).trans ?_
-          have fl : p.R * r.e < p.R * r.e / u.2.2 * u.2.2 + u.2.2 := Nat.lt_div_mul_add o2
-          have fl2 : ((p.R * r.e : ℕ) : ℝ) ≤ ((p.R * r.e / u.2.2 + 1 : ℕ) : ℝ) * (u.2.2 : ℕ) := by
-            have : p.R * r.e ≤ (p.R * r.e / u.2.2 + 1) * u.2.2 := by
-              rw [add_mul, one_mul]
-              exact fl.le
-            exact_mod_cast this
-          rw [mul_div_assoc', div_le_iff₀ u0]
-          refine le_trans (le_of_eq ?_) fl2
-          push_cast
-          ring
+          exact mul_le_mul_of_nonneg_right b2 (Nat.cast_nonneg _)
       rw [List.length_cons, Finset.sum_range_succ']
       obtain ⟨s1, hs1⟩ : ∃ x, x = ∑ k ∈ Finset.range l.length, ∑ i ∈ Finset.range (j0 + 1 + k + 1),
-        (if sk (j0 + 1 + k) i then 0 else pf pole v * ((q (k + 1)).coeff i /
-          (((j0 + 1 + k : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) := ⟨_, rfl⟩
+        (if sk (j0 + 1 + k) i then 0 else pf pole v * (dD * ((q (k + 1)).coeff i /
+          (((j0 + 1 + k : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))) := ⟨_, rfl⟩
       have e1 : ∑ k ∈ Finset.range l.length, ∑ i ∈ Finset.range (j0 + (k + 1) + 1),
-        (if sk (j0 + (k + 1)) i then 0 else pf pole v * ((q (k + 1)).coeff i /
-          (((j0 + (k + 1) : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) = s1 := by
+        (if sk (j0 + (k + 1)) i then 0 else pf pole v * (dD * ((q (k + 1)).coeff i /
+          (((j0 + (k + 1) : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))) = s1 := by
         rw [hs1]
         exact Finset.sum_congr rfl fun k _ => by rw [show j0 + (k + 1) = j0 + 1 + k by ring]
-      rw [← hs1] at ih
-      rw [e1, add_zero]
-      show |s1 + _ - ev4 v (u.1.add s.1)| ≤ ((u.2.1 + p.R * r.e / u.2.2 + 1 + s.2.1 : ℕ) : ℝ)
-      rw [ev4_add]
+      rw [← hs1] at y3
+      rw [e1, add_zero, ev7_add]
       obtain ⟨x1, hx1⟩ : ∃ x, x = ∑ i ∈ Finset.range (j0 + 1), (if sk j0 i then 0 else
-          pf pole v * ((q 0).coeff i / (((j0 : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) := ⟨_, rfl⟩
+          pf pole v * (dD * ((q 0).coeff i / δ i))) := ⟨_, rfl⟩
       obtain ⟨x2, hx2⟩ : ∃ x, x = ∑ i ∈ Finset.range (j0 + 1), (if sk j0 i then 0 else
-          pf pole v * (ev4 v (r.F.getD i V4.z) / (((j0 : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) := ⟨_, rfl⟩
+          pf pole v * (dD * (ev4 v (r.F.getD i V4.z) / δ i))) := ⟨_, rfl⟩
+      have x1' : ∑ i ∈ Finset.range (j0 + 1), (if sk j0 i then 0 else
+          pf pole v * (dD * ((q 0).coeff i / (((j0 : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))) = x1 := by
+        rw [hx1, hδ]
       rw [← hx1, ← hx2] at er
-      rw [← hx2] at rv1
-      rw [← hx1]
-      have t := (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add er rv1)) ih)
-      rw [show s1 + x1 - (ev4 v u.1 + ev4 v s.1) = x1 - x2 + (x2 - ev4 v u.1) + (s1 - ev4 v s.1) by ring]
+      rw [← hx2] at z3
+      rw [x1']
+      have nn : (nL r.F : ℝ) * (u.2.2.1 : ℕ) ≤ r.n * (u.2.2.1 : ℕ) :=
+        mul_le_mul_of_nonneg_right (by exact_mod_cast hr.ok.n) (Nat.cast_nonneg _)
+      have t := (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add er (z3.trans nn))) y3)
+      rw [show s1 + x1 - (ev7 v z + ev7 v y) = x1 - x2 + (x2 - ev7 v z) + (s1 - ev7 v y) by ring]
       refine t.trans (le_of_eq ?_)
       push_cast
       ring
@@ -550,11 +481,16 @@ theorem Nm.Is.value (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R)
     · simp [FHTZeros.cut, s1])
   refine ⟨_, fun j i => (q j).coeff i / dD, V, fun j i k => sup j i fun z => k (by show (q j).coeff i / (dD : ℝ) = 0; rw [z, zero_div]),
     fun j i => row_word _ _ _ (H j), fun pole sk ok => ?_⟩
-  have ok2 : (nVal p pole sk c P 0 m.rs).2.2 = true := by
-    have : (m.g && (nVal p pole sk c P 0 m.rs).2.2) = true := ok
+  obtain ⟨u, hu⟩ : ∃ u, u = nVal p pole sk P 0 (-(c * (p.R : ℕ))) m.rs := ⟨_, rfl⟩
+  have ok2 : u.2.2.2.2 = true ∧ 4 * u.2.2.2.1 < hH := by
+    have : (m.g && u.2.2.2.2 && Nat.blt (4 * u.2.2.2.1) hH) = true := by
+      rw [hu]
+      exact ok
     rw [hg, Bool.true_and] at this
-    exact this
-  have nv := nVal_ok hv hp hR pole sk c P h0 m.rs 0 q (fun k => by rw [zero_add]; exact H k) ok2
+    simpa [Nat.blt_eq] using this
+  obtain ⟨y, y1, y2, nv⟩ := nVal_ok hv hp hR pole sk c P h0 m.rs 0 (-(c * (p.R : ℕ))) q (by push_cast; ring)
+    (fun k => by rw [zero_add]; exact H k) (by rw [← hu]; exact ok2.1) (by rw [← hu]; exact ok2.2)
+  rw [← hu] at y1 y2 nv
   simp only [zero_add] at nv
   have z : ∀ j, m.rs.length ≤ j → q j = 0 := fun j hj => by
     have a := (H j).h
@@ -564,17 +500,26 @@ theorem Nm.Is.value (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R)
     have := (coeff_le1 (q j - eL X (C v) Row.zero.F) i).trans a
     simpa [Row.zero, eL] using this
   have big : ∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1), (if sk j i then 0 else
-      pf pole v * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) =
+      pf pole v * (dD * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))) =
       ∑ j ∈ Finset.range m.rs.length, ∑ i ∈ Finset.range (j + 1), (if sk j i then 0 else
-      pf pole v * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) := by
+      pf pole v * (dD * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))) := by
     refine (Finset.sum_subset (Finset.range_subset_range.2 ln) fun j _ hj => ?_).symm
     rw [z j (by simpa using hj)]
     simp
   rw [← big] at nv
-  refine has_one ?_
   obtain ⟨B, hB⟩ : ∃ B, B = ∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1), (if sk j i then 0 else
       pf pole v * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) := ⟨_, rfl⟩
-  rw [← hB] at nv
+  have dB : ∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1), (if sk j i then 0 else
+      pf pole v * (dD * ((q j).coeff i / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n)))) = dD * B := by
+    rw [hB, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases k : sk j i = true
+    · simp only [k, ite_true, mul_zero]
+    · rw [ite_eq_right k, ite_eq_right k]
+      ring
+  rw [dB] at nv
   have e : (dD : ℝ) * (pf pole v * ((∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1),
       (q j).coeff i / dD * (1 / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) + r -
       skipped n c P sk fun j i => (q j).coeff i / dD)) = B + pf pole v * (dD * r) := by
@@ -592,15 +537,24 @@ theorem Nm.Is.value (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R)
         field_simp
     rw [← this]
     ring
-  rw [e]
   have tv : |pf pole v| ≤ 1 := by cases pole <;> simp [pf, hv]
   have r2 : |pf pole v * (dD * r)| ≤ m.ep := by
     rw [abs_mul, abs_mul, abs_of_pos d0]
     refine (mul_le_of_le_one_left (by positivity) tv).trans ?_
     rw [le_div_iff₀ d0] at rb
     linarith
-  rw [show B + pf pole v * (dD * r) - ev4 v (nVal p pole sk c P 0 m.rs).1 =
-    B - ev4 v (nVal p pole sk c P 0 m.rs).1 + pf pole v * (dD * r) by ring, Nat.cast_add]
-  exact (abs_add_le _ _).trans (add_le_add nv r2)
+  have rep : Rep (0 : ℝ) v 1 y.n (Int.subNatNat u.1 u.2.1) (ev7 v y) :=
+    ⟨[y], by simp, by simp [nL7], by rw [Int.subNatNat_eq_coe, y1]; simp [eL7], by simp [eL7]⟩
+  have fin := Rep.mk (e := u.2.2.1 + dD * m.ep) (size_real (x := 0) (by simp) hv) rep (y2.trans_lt ok2.2)
+    (p := (dD : ℝ) * (pf pole v * ((∑ j ∈ Finset.range jJ, ∑ i ∈ Finset.range (j + 1),
+      (q j).coeff i / dD * (1 / (((j : ℕ) - c : ℤ) + ((i : ℕ) - P : ℤ) * n))) + r -
+      skipped n c P sk fun j i => (q j).coeff i / dD))) (by
+    rw [e, show (dD : ℝ) * (B + pf pole v * (dD * r)) - ev7 v y = dD * B - ev7 v y + dD * (pf pole v * (dD * r)) by ring,
+      Nat.cast_add, Nat.cast_mul]
+    refine (abs_add_le _ _).trans (add_le_add nv ?_)
+    rw [abs_mul, abs_of_pos d0]
+    exact mul_le_mul_of_nonneg_left r2 d0.le)
+  rw [hu] at fin
+  exact fin
 
 end FHTZeros.TM
