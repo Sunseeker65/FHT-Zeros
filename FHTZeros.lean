@@ -33,3 +33,7 @@ import FHTZeros.DChain
 import FHTZeros.DValue
 import FHTZeros.AimFive
 import FHTZeros.SevenNumber
+import FHTZeros.SevenForm
+import FHTZeros.SevenProgram
+import FHTZeros.SevenChain
+import FHTZeros.SevenValue

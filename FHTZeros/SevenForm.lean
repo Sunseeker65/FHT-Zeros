@@ -10,8 +10,8 @@ Then the integrand of C₇ splits into a part without words with one or three fa
 cos 3πn · `o1` · e^(2t) γ + cos 2πn · `o3` · e^(2t) `L3` (`seven_form`).
 -/
 
-namespace FHTZeros.TM
-open Set MeasureTheory FHTNum
+namespace FHTZeros.B7
+open Set MeasureTheory FHTNum TM
 set_option maxHeartbeats 1000000
 set_option linter.unusedVariables false
 set_option linter.unusedTactic false
@@ -46,8 +46,8 @@ noncomputable def n4 (n : ℝ) : ℝ → ℝ := P1 n fun t => ex t * q3 n t
 noncomputable def n5 (n : ℝ) : ℝ → ℝ := P1 n fun t => ex t * q4 n t
 noncomputable def r4 (n : ℝ) : ℝ → ℝ := P1 n fun t => up t * q3 n t
 noncomputable def r5 (n : ℝ) : ℝ → ℝ := P1 n fun t => up t * q4 n t
-noncomputable def m4 (n t : ℝ) : ℝ := 4 * (gam n t * gX n t) + -8 * (gam n t * muu n t + L3 n t)
-noncomputable def M4 (n : ℝ) : ℝ → ℝ := P1 n fun t => up t * m4 n t
+noncomputable def h4 (n t : ℝ) : ℝ := 4 * (gam n t * gX n t) + -8 * (gam n t * muu n t + L3 n t)
+noncomputable def M4 (n : ℝ) : ℝ → ℝ := P1 n fun t => up t * h4 n t
 noncomputable def S4 (n t : ℝ) : ℝ := 2 * (gX n t * gX n t) +
   8 * (gX n t * muu n t + -1 * (muu n t * muu n t)) + (-8 * (gam n t * l3 n t) + -1 * M4 n t)
 noncomputable def R4 (n t : ℝ) : ℝ := S4 n t + (-8 * (L3 n t * del n t) + 2 * n4 n t)
@@ -75,7 +75,7 @@ structure Cont7 (n : ℝ) : Prop where
   n5 : Continuous (n5 n)
   r4 : Continuous (r4 n)
   r5 : Continuous (r5 n)
-  m4 : Continuous (m4 n)
+  h4 : Continuous (h4 n)
   M4 : Continuous (M4 n)
   cK : Continuous (cK n)
   n7 : Continuous (n7 n)
@@ -95,9 +95,12 @@ theorem cont7 (h0 : 0 < n) : Cont7 n := by
   have n5' : Continuous (n5 n) := P1_cont h0 (e.mul q4')
   have r4' : Continuous (r4 n) := P1_cont h0 (u.mul q3')
   have r5' : Continuous (r5 n) := P1_cont h0 (u.mul q4')
-  have m4' : Continuous (m4 n) := by unfold m4; fun_prop
+  have h4' : Continuous (h4 n) := by unfold h4; fun_prop
   have cK' : Continuous (cK n) := by unfold cK c4 c5 c6; fun_prop
-  exact ⟨X, L3', l3', q3', q4', n4', n5', r4', r5', m4', P1_cont h0 (u.mul m4'), cK', P1_cont h0 (e.mul cK')⟩
+  exact ⟨X, L3', l3', q3', q4', n4', n5', r4', r5', h4', P1_cont h0 (u.mul h4'), cK', P1_cont h0 (e.mul cK')⟩
+
+theorem P1_der2 (h0 : 0 < n) {e f : ℝ → ℝ} (he : Continuous e) (hf : Continuous f) (t : ℝ) :
+    HasDerivAt (P1 n fun t => e t * f t) (t ^ n * (e t * f t)) t := P1_der h0 (he.mul hf) t
 
 /-! ### The functions of the chain in these integrals -/
 
@@ -116,8 +119,8 @@ theorem lam_split (h0 : 0 < n) : ∀ t, lam n t = Kg n * l2 n t - L3 n t := by
   · have g' := gam_der h0 t
     have d' := del_der h0 t
     have m' := muu_der h0 t
-    have L' := P1_der h0 (ex_cont.mul c.X) t
-    unfold l2 L3 gX
+    have L' : HasDerivAt (L3 n) _ t := P1_der2 h0 ex_cont c.X t
+    unfold l2 gX
     refine HasDerivAt.congr_deriv (by dr) ?_
     unfold gg gX
     ring
@@ -130,8 +133,7 @@ theorem lgg_split (h0 : 0 < n) (h1 : n < 1) : ∀ t, lgg n t = Kg n * del n t ^ 
   refine same_prim (d := fun y => Real.exp (2 * y) * pab n y) (fun t => prim_deriv
     (up_cont.mul (pab_po h0 h1).1) t) (fun t => ?_) ?_
   · have d' := del_der h0 t
-    have L' := P1_der h0 (up_cont.mul c.X) t
-    unfold l3
+    have L' : HasDerivAt (l3 n) _ t := P1_der2 h0 up_cont c.X t
     refine (((d'.fun_pow 2).const_mul (Kg n)).div_const 2 |>.sub L').congr_deriv ?_
     rw [pab_form, show Real.exp (2 * t) = up t from rfl]
     unfold gg gX
@@ -156,9 +158,9 @@ theorem nuu_split (h0 : 0 < n) (h1 : n < 1) :
   · have g' := gam_der h0 t
     have d' := del_der h0 t
     have m' := muu_der h0 t
-    have a' := P1_der h0 (ex_cont.mul c.q3) t
-    have b' := P1_der h0 (ex_cont.mul c.q4) t
-    unfold l2 gX n4 n5
+    have a' : HasDerivAt (n4 n) _ t := P1_der2 h0 ex_cont c.q3 t
+    have b' : HasDerivAt (n5 n) _ t := P1_der2 h0 ex_cont c.q4 t
+    unfold l2 gX
     refine HasDerivAt.congr_deriv (by dr) ?_
     rw [cThree_eq, cT_split h0 h1]
     ring
@@ -177,9 +179,8 @@ theorem lg5_split (h0 : 0 < n) (h1 : n < 1) :
   refine same_prim (d := fun y => Real.exp (2 * y) * cThree n y) (fun t => prim_deriv
     (up_cont.mul (cThree_po h0 h1).1) t) (fun t => ?_) ?_
   · have d' := del_der h0 t
-    have a' := P1_der h0 (up_cont.mul c.q3) t
-    have b' := P1_der h0 (up_cont.mul c.q4) t
-    unfold r4 r5
+    have a' : HasDerivAt (r4 n) _ t := P1_der2 h0 up_cont c.q3 t
+    have b' : HasDerivAt (r5 n) _ t := P1_der2 h0 up_cont c.q4 t
     refine HasDerivAt.congr_deriv (by dr) ?_
     rw [cThree_eq, cT_split h0 h1, show Real.exp (2 * t) = up t from rfl]
     push_cast
@@ -189,10 +190,10 @@ theorem lg5_split (h0 : 0 < n) (h1 : n < 1) :
     ring
 
 theorem hTwo_split (h0 : 0 < n) (h1 : n < 1) (t : ℝ) : hTwo n t = t ^ n * (up t *
-    (-8 * intB n + -4 * Kg n ^ 2 * del n t + 8 * Kg n * gX n t + m4 n t)) := by
+    (-8 * intB n + -4 * Kg n ^ 2 * del n t + 8 * Kg n * gX n t + h4 n t)) := by
   unfold hTwo
   rw [lead_form h0 h1, mid_form h0, Bg_form, av_form, lam_split h0]
-  unfold m4 l2 gg gX
+  unfold h4 l2 gg gX
   linear_combination (4 * t ^ n * up t * (Kg n - gam n t) ^ 2 * del n t) * ex_up t
 
 theorem mTwo_split (h0 : 0 < n) (h1 : n < 1) : ∀ t, mTwo n t = -8 * intB n * del n t +
@@ -200,9 +201,8 @@ theorem mTwo_split (h0 : 0 < n) (h1 : n < 1) : ∀ t, mTwo n t = -8 * intB n * d
   have c := cont7 h0
   refine same_prim (d := hTwo n) (fun t => mTwo_der h0 h1 t) (fun t => ?_) ?_
   · have d' := del_der h0 t
-    have a' := P1_der h0 (up_cont.mul c.X) t
-    have b' := P1_der h0 (up_cont.mul c.m4) t
-    unfold l3 M4
+    have a' : HasDerivAt (l3 n) _ t := P1_der2 h0 up_cont c.X t
+    have b' : HasDerivAt (M4 n) _ t := P1_der2 h0 up_cont c.h4 t
     refine HasDerivAt.congr_deriv (by dr) ?_
     rw [hTwo_split h0 h1]
     push_cast
@@ -212,11 +212,11 @@ theorem mTwo_split (h0 : 0 < n) (h1 : n < 1) : ∀ t, mTwo n t = -8 * intB n * d
     ring
 
 /-- ν₇ = ∫₀^t e^(−2y) `cF`. -/
-noncomputable def nu7 (n t : ℝ) : ℝ := ∫ y in (0 : ℝ)..t, ex y * cF n y
+noncomputable def nu7 (n t : ℝ) : ℝ := ∫ y in (0 : ℝ)..t, ex y * FHTNum.cF n y
 
 theorem ts_form (n t : ℝ) : ts n t = up t * (gSeven n - nu7 n t) := rfl
 
-theorem cF_split (h0 : 0 < n) (h1 : n < 1) (t : ℝ) : cF n t = t ^ n *
+theorem cF_split (h0 : 0 < n) (h1 : n < 1) (t : ℝ) : FHTNum.cF n t = t ^ n *
     (2 * dFive n * del n t + -2 * intB n * q3 n t + cK n t) := by
   have x := ex_up t
   have e1 : lead n t * av n t * Bg n t ^ 2 = (intB n - lam n t) * gg n t * del n t ^ 2 := by
@@ -239,7 +239,7 @@ theorem cF_split (h0 : 0 < n) (h1 : n < 1) (t : ℝ) : cF n t = t ^ n *
   have e6 : Bg n t * tl n t = del n t * (-dFive n - nuu n t) := by
     rw [tl_form, Bg_form]
     linear_combination (del n t * (-dFive n - nuu n t)) * x
-  unfold cF
+  unfold FHTNum.cF
   rw [e1, e2, e3, e4, e5, e6, lam_split h0, lgg_split h0 h1, nuu_split h0 h1, lg5_split h0 h1]
   unfold cK c4 c5 c6 q3 l2 gg gX
   ring
@@ -247,14 +247,14 @@ theorem cF_split (h0 : 0 < n) (h1 : n < 1) (t : ℝ) : cF n t = t ^ n *
 theorem nu7_split (h0 : 0 < n) (h1 : n < 1) :
     ∀ t, nu7 n t = 2 * dFive n * l2 n t + -2 * intB n * n4 n t + n7 n t := by
   have c := cont7 h0
-  refine same_prim (d := fun y => ex y * cF n y) (fun t => prim_deriv
+  refine same_prim (d := fun y => ex y * FHTNum.cF n y) (fun t => prim_deriv
     (ex_cont.mul (cF_po h0 h1).1) t) (fun t => ?_) ?_
   · have g' := gam_der h0 t
     have d' := del_der h0 t
     have m' := muu_der h0 t
-    have a' := P1_der h0 (ex_cont.mul c.q3) t
-    have b' := P1_der h0 (ex_cont.mul c.cK) t
-    unfold l2 gX n4 n7
+    have a' : HasDerivAt (n4 n) _ t := P1_der2 h0 ex_cont c.q3 t
+    have b' : HasDerivAt (n7 n) _ t := P1_der2 h0 ex_cont c.cK t
+    unfold l2 gX
     refine HasDerivAt.congr_deriv (by dr) ?_
     rw [cF_split h0 h1]
     ring
@@ -339,4 +339,4 @@ theorem seven_form (h0 : 0 < n) (h1 : n < 1) (ht : 0 ≤ t) : cSevenDensity n t 
   rw [k2, k3, k4, k5]
   ring
 
-end FHTZeros.TM
+end FHTZeros.B7

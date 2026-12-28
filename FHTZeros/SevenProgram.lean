@@ -12,7 +12,7 @@ namespace FHTZeros.TM
 
 /-- The function 1/s. -/
 def Fm.uu : Fm :=
-  mkA (⟨4611686018427387904, 0, 0, 0⟩ :: ⟨70368744177664, 0, 0, 0⟩ :: List.replicate (nN - 2) V4.z) 0 true
+  mkA (⟨4611686018427387904, 0, 0, 0⟩ :: ⟨4611686018427387904, 0, 0, 0⟩ :: List.replicate (nN - 2) V4.z) 0 true
 
 structure CellS where
   l5 : List V4
