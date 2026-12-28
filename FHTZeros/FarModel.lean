@@ -107,7 +107,7 @@ theorem Fm.Is.mul (hv : |v| ≤ 1) {a b : Fm} (ha : a.Is v k f) (hb : b.Is v l g
   have h := ha q'.1.1 s hs z hz hX
   have h' := hb q'.1.2 s hs z hz hX
   have S := size_cx hz hv
-  have nn : nN = 20 := rfl
+  have nn : nN = 32 := rfl
   have s0 : 0 < s := one_pos.trans_le hs
   have r := Rep.mul (x := z) (v := (v : ℂ)) (M := 2 * nN - 2) (M' := 2 * nN - 2) (h.ok.mono (by omega))
     (h'.ok.mono (by omega))
@@ -195,9 +195,16 @@ theorem chE_bdd (hv : |v| ≤ 1) (A : List V4) {s : ℝ} (hs : 1 ≤ s) : |chE v
   have := (size_cx hz hv).eL (symL A)
   rwa [symL_z z0 hX, norm_mul, norm_pow, hz, one_pow, one_mul, Complex.norm_real, Real.norm_eq_abs] at this
 
+theorem chE_zero (v X : ℝ) : ∀ m k : ℕ, chE v X k (List.replicate m V4.z) = 0
+  | 0, _ => rfl
+  | m + 1, k => by
+      rw [List.replicate_succ, chE, chE_zero v X m (k + 1), ev4_z]
+      simp
+
 theorem Fm.one_is (hv : |v| ≤ 1) : Fm.one.Is v 0 fun _ => 1 := by
   refine mkA_is hv rfl fun _ s hs => le_of_eq ?_
-  simp only [chE, ev4_z, zero_mul, add_zero, Real.rpow_zero]
+  rw [chE, chE_zero]
+  simp only [add_zero, Real.rpow_zero]
   simp only [cc, ev4]
   unfold dD
   norm_num

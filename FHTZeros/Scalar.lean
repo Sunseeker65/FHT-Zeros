@@ -284,7 +284,7 @@ theorem Sc.Is.dbl (hv : |v| ≤ 1) {c : Sc} {x : ℝ} (h : c.Is v (Real.cos x)) 
     push_cast
     ring)
 
-theorem cos_taylor {x : ℝ} (hx : |x| ≤ 1) : |Real.cos x - cosS (x * x) 7| ≤ 1 / dD := by
+theorem cos_taylor {x : ℝ} (hx : |x| ≤ 1) : |Real.cos x - cosS (x * x) 7| ≤ 15 / dD := by
   have h := Complex.exp_bound (x := (x : ℂ) * Complex.I) (by simpa using hx) (n := 16) (by norm_num)
   have r := (Complex.abs_re_le_norm _).trans h
   have e : (∑ m ∈ Finset.range 16, ((x : ℂ) * Complex.I) ^ m / (m.factorial : ℂ)).re =
@@ -332,14 +332,14 @@ theorem co_is {p : Pl} {n : ℝ} (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R)
     have := Real.pi_lt_four
     rw [abs_of_pos (by positivity)]
     nlinarith
-  have c : ((cosH (p.x4.mul p.x4) 7).add (Sc.of V4.z 1)).Is v (Real.cos (Real.pi * n / 4)) := by
-    have k : (Sc.of V4.z 1).Is v
+  have c : ((cosH (p.x4.mul p.x4) 7).add (Sc.of V4.z 15)).Is v (Real.cos (Real.pi * n / 4)) := by
+    have k : (Sc.of V4.z 15).Is v
         (Real.cos (Real.pi * n / 4) - cosS (Real.pi * n / 4 * (Real.pi * n / 4)) 7) := by
       refine Sc.is_of ?_
       have z : ev4 v V4.z = 0 := by simp [ev4, V4.z]
       rw [z, sub_zero, abs_mul, abs_of_pos d_pos]
       have := mul_le_mul_of_nonneg_left (cos_taylor t) d_pos.le
-      rw [mul_one_div_cancel d_pos.ne'] at this
+      rw [mul_div_cancel₀ _ d_pos.ne'] at this
       simpa using this
     exact (h.add hv k).congr (by ring)
   exact ((c.dbl hv).dbl hv).congr (by

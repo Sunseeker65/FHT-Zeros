@@ -44,13 +44,13 @@ def Sc.dbl (c : Sc) : Sc := ((c.mul c).sm 2).add (Sc.int (-1))
 def Pl.co (p : Pl) : Sc :=
   let x := p.x4
   let h := cosH (x.mul x) 7
-  (h.add (Sc.of V4.z 1)).dbl.dbl
+  (h.add (Sc.of V4.z 15)).dbl.dbl
 
 /-! ### Series at the bang -/
 
-def jJ : ℕ := 16
+def jJ : ℕ := 20
 /-- The rows of a product that are computed; the last ones only go into the error. -/
-def jM : ℕ := 22
+def jM : ℕ := 26
 
 /-- Σ_{j<J} s^j p_j(x) + O(eps s^J), x = s^n. -/
 structure Nm where
@@ -151,11 +151,11 @@ def Nm.at1 (f : Nm) : Sc := let s := sumR f.rs; ⟨row1 s.1 (s.2 + f.ep), f.g⟩
 def expR (sg : ℤ) : ℕ → ℕ → ℤ → ℕ → List Row
   | 0, _, _, _ => []
   | k + 1, j, a, b => row1 ⟨a * dD / b, 0, 0, 0⟩ 1 :: expR sg k (j + 1) (a * sg * 3) (b * (2 * (j + 1)))
-def Nm.exp (sg : ℤ) : Nm := ⟨expR sg jJ 0 1 1, 70, true⟩
+def Nm.exp (sg : ℤ) : Nm := ⟨expR sg jJ 0 1 1, 1, true⟩
 
 /-! ### Chebyshev sums far out -/
 
-def nN : ℕ := 20
+def nN : ℕ := 32
 
 /-- s^κ φ, φ a symmetric Laurent polynomial in z, 1/s = (2 + z + 1/z)/4. -/
 structure Fm where
@@ -273,8 +273,8 @@ def Fm.int (p : Pl) (ka kb : ℕ) (A : List V4) (G : Fm) : Sc :=
   ⟨row1 (sumW (symL A)) r.1, G.g && r.2⟩
 
 def Fm.at1 (f : Fm) : Sc := ⟨row1 (sumW f.r.F) f.r.e, f.g⟩
-def Fm.one : Fm := mkA [⟨2147483648, 0, 0, 0⟩, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z,
-  V4.z, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z, V4.z] 0 true
+def Fm.one : Fm :=
+  mkA (⟨140737488355328, 0, 0, 0⟩ :: List.replicate (nN - 1) V4.z) 0 true
 
 /-! ### The finite part of the words -/
 

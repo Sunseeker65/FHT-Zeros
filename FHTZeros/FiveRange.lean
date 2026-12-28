@@ -1,3 +1,4 @@
+import FHTZeros.FiveValue
 import FHTZeros.FiveCells01
 import FHTZeros.FiveCells02
 import FHTZeros.FiveCells03
@@ -10,6 +11,9 @@ import FHTZeros.FiveCells09
 import FHTZeros.FiveCells10
 import FHTZeros.FiveCells11
 import FHTZeros.FiveCells12
+import FHTZeros.FiveCells13
+import FHTZeros.FiveCells14
+import FHTZeros.FiveCells15
 
 /-!
 # C₅ ≠ 0 outside two short intervals

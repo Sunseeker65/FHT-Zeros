@@ -56,11 +56,11 @@ theorem ht_prim (n : ℝ) (k : ℕ) {F G : ℝ → ℝ} (hG : ∀ t, G t = ∫ y
   field_simp
 
 theorem ht_der (n : ℝ) (k : ℕ) {a b s : ℝ} (hs : 0 ≤ s)
-    (hd : ∀ t, HasDerivAt f (a * f t + b * (t ^ n * g t)) t) :
+    (hd : ∀ t, 0 ≤ t → HasDerivAt f (a * f t + b * (t ^ n * g t)) t) :
     HasDerivAt (ht n (k + 1) f) (3 / 4 * a * ht n (k + 1) f s + b * (s ^ n * ht n k g s)) s := by
   have m0 := mu4_pos n
   have i : HasDerivAt (fun s : ℝ => 3 / 4 * s) (3 / 4 * 1) s := (hasDerivAt_id s).const_mul (3 / 4)
-  have c := ((hd (3 / 4 * s)).comp s i).div_const (mu4 n ^ (k + 1))
+  have c := ((hd (3 / 4 * s) (by positivity)).comp s i).div_const (mu4 n ^ (k + 1))
   refine c.congr_deriv ?_
   unfold ht
   have := pow_T hs n
@@ -79,6 +79,41 @@ theorem ht_lim (n : ℝ) (k : ℕ) (hf : Po f) :
   refine a.congr fun s => ?_
   show Real.exp (-(2 * (3 / 4 * s))) * f (3 / 4 * s) / _ = _ * (f (3 / 4 * s) / _)
   rw [show -(2 * (3 / 4 * s)) = -(3 / 2) * s by ring, mul_div_assoc]
+
+theorem ht_prim3 (n : ℝ) (k : ℕ) {F G : ℝ → ℝ} (hG : ∀ t, G t = ∫ y in (0 : ℝ)..t, F y)
+    (hF : ∀ y, 0 ≤ y → F y = y ^ 2 * (y ^ n) ^ 3 * f y) {s : ℝ} (hs : 0 ≤ s) :
+    ht n (k + 3) G s = ∫ y in (0 : ℝ)..s, y ^ (3 - 1) * (y ^ n) ^ 3 * ht n k f y := by
+  have m0 := mu4_pos n
+  have a := intervalIntegral.integral_comp_mul_left (a := 0) (b := s) F (c := (3 / 4 : ℝ)) (by norm_num)
+  rw [mul_zero] at a
+  have b : ∫ y in (0 : ℝ)..s, y ^ (3 - 1) * (y ^ n) ^ 3 * ht n k f y =
+      ∫ y in (0 : ℝ)..s, 3 / 4 / mu4 n ^ (k + 3) * F (3 / 4 * y) := by
+    refine intervalIntegral.integral_congr fun y hy => ?_
+    rw [uIcc_of_le hs] at hy
+    show y ^ 2 * (y ^ n) ^ 3 * (f (3 / 4 * y) / mu4 n ^ k) = 3 / 4 / mu4 n ^ (k + 3) * F (3 / 4 * y)
+    have y0 := hy.1
+    rw [hF _ (by positivity), pow_add (mu4 n) k 3]
+    have := congrArg (fun x : ℝ => x ^ 3) (pow_T y0 n)
+    simp only [mul_pow] at this
+    generalize f (3 / 4 * y) = u
+    generalize (3 / 4 * y) ^ n = w at this ⊢
+    field_simp
+    linear_combination (-64 * u * y ^ 2) * this
+  rw [b, intervalIntegral.integral_const_mul, a, ht, hG, smul_eq_mul]
+  field_simp
+
+/-- The factor t^(2n+2) belongs to the units. -/
+theorem ht_shift (n : ℝ) (k : ℕ) (g : ℝ → ℝ) {s : ℝ} (hs : 0 ≤ s) :
+    ht n (k + 2) (fun t => t ^ (2 * n + 2) * g t) s = s ^ (2 * n + 2) * ht n k g s := by
+  have m0 := mu4_pos n
+  have e : (3 / 4 * s) ^ (2 * n + 2) = mu4 n ^ 2 * s ^ (2 * n + 2) := by
+    rw [Real.mul_rpow (by norm_num) hs, mu4, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+    congr 2
+    push_cast
+    ring
+  show (3 / 4 * s) ^ (2 * n + 2) * g (3 / 4 * s) / mu4 n ^ (k + 2) = s ^ (2 * n + 2) * (g (3 / 4 * s) / mu4 n ^ k)
+  rw [e, pow_add]
+  field_simp
 
 /-! ### Near the bang -/
 
@@ -130,6 +165,13 @@ theorem NI.pr (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) {x : Nm} {a : ℕ} (
     obtain ⟨q1, q2⟩ := q
     constructor <;> omega).congr fun s s0 _ => (ht_prim n k hG hF s0).symm
 
+theorem NI.pr3 (hn : 0 < n) (hv : |v| ≤ 1) (hp : p.At n v) {x : Nm} {a : ℕ} (hx : NI n v k (Cl a 0) x f)
+    (hf : Continuous f) {F G : ℝ → ℝ} (hG : ∀ t, G t = ∫ y in (0 : ℝ)..t, F y)
+    (hF : ∀ y, 0 ≤ y → F y = y ^ 2 * (y ^ n) ^ 3 * f y) : NI n v (k + 3) (Cl (a + 3) 0) (x.pr p 3) G :=
+  (Nm.Is.pr (S' := Cl (a + 3) 0) hn hv hp 3 (by unfold jJ; norm_num) hx (ht_cont hf n k) fun _ _ q => by
+    obtain ⟨q1, q2⟩ := q
+    constructor <;> omega).congr fun s s0 _ => (ht_prim3 n k hG hF s0).symm
+
 theorem NI.at1 (hv : |v| ≤ 1) {x : Nm} (hx : NI n v k S x f) : SI n v k x.at1 (f (3 / 4)) :=
   (Nm.Is.at1 hv hx).congr (by
     unfold ht
@@ -159,6 +201,14 @@ theorem FI.congr {m : Fm} (a : FI n v l k m f) (e : ∀ t, 0 ≤ t → f t = g t
 
 theorem FI.pw {m : Fm} (a : FI n v l k m f) (e : l = l') : FI n v l' k m f := e ▸ a
 
+theorem FI.shift {m : Fm} (a : FI n v l k m f) :
+    FI n v (l + (2 * n + 2)) (k + 2) m fun t => t ^ (2 * n + 2) * f t := fun q s hs z hz hX => by
+  have h := a q s hs z hz hX
+  have s0 : 0 < s := one_pos.trans_le hs
+  rw [ht_shift n k f s0.le, Real.rpow_add s0 l]
+  have := (Real.rpow_pos_of_pos s0 (2 * n + 2)).ne'
+  rwa [show s ^ (2 * n + 2) * ht n k f s / (s ^ l * s ^ (2 * n + 2)) = ht n k f s / s ^ l by field_simp]
+
 theorem FI.add (hv : |v| ≤ 1) {a b : Fm} (ha : FI n v l k a f) (hb : FI n v l k b g) :
     FI n v l k (a.add b) fun t => f t + g t :=
   (Fm.Is.add hv ha hb).congr fun s _ => by
@@ -187,28 +237,28 @@ theorem FI.at1 {a : Fm} (ha : FI n v l k a f) : SI n v k a.at1 (f (3 / 4)) :=
     rw [mul_one])
 
 theorem FI.tl (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : Fm} (hG : FI n v l k G g)
-    (hk : (ka : ℝ) * n + kb = l + n) (hd : ∀ t, HasDerivAt f (2 * f t - t ^ n * g t) t) (hf : Po f) :
+    (hk : (ka : ℝ) * n + kb = l + n) (hd : ∀ t, 0 ≤ t → HasDerivAt f (2 * f t - t ^ n * g t) t) (hf : Po f) :
     FI n v (l + n) (k + 1) (Fm.tl p ka kb A G) f :=
-  Fm.Is.tl hv hp hG hk (fun s hs => (ht_der (g := g) (a := 2) (b := -1) n k (zero_le_one.trans hs) fun t =>
-    (hd t).congr_deriv (by ring)).congr_deriv (by ring)) (ht_lim n (k + 1) hf)
+  Fm.Is.tl hv hp hG hk (fun s hs => (ht_der (g := g) (a := 2) (b := -1) n k (zero_le_one.trans hs) fun t t0 =>
+    (hd t t0).congr_deriv (by ring)).congr_deriv (by ring)) (ht_lim n (k + 1) hf)
 
 theorem FI.lg (hv : |v| ≤ 1) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : Fm} (hG : FI n v l k G g)
     (hk : (ka : ℝ) * n + kb = l + n) (k0 : 0 ≤ l + n) {f1 : Sc} (h1 : SI n v (k + 1) f1 (f (3 / 4)))
-    (hd : ∀ t, HasDerivAt f (t ^ n * g t - 2 * f t) t) :
+    (hd : ∀ t, 0 ≤ t → HasDerivAt f (t ^ n * g t - 2 * f t) t) :
     FI n v (l + n) (k + 1) (Fm.lg p ka kb A G f1) f :=
   Fm.Is.lg hv hp hG hk k0 (Sc.Is.congr h1 (by
     unfold ht
-    rw [mul_one])) fun s hs => (ht_der (g := g) (a := -2) (b := 1) n k (zero_le_one.trans hs) fun t =>
-    (hd t).congr_deriv (by ring)).congr_deriv (by ring)
+    rw [mul_one])) fun s hs => (ht_der (g := g) (a := -2) (b := 1) n k (zero_le_one.trans hs) fun t t0 =>
+    (hd t t0).congr_deriv (by ring)).congr_deriv (by ring)
 
 theorem FI.pr (hv : |v| ≤ 1) (hn : 0 < n) (hp : p.At n v) {ka kb : ℕ} {A : List V4} {G : Fm}
     (hG : FI n v l k G g) (hk : (ka : ℝ) * n + kb = l + n + 1) {f1 : Sc} (h1 : SI n v (k + 1) f1 (f (3 / 4)))
-    (hd : ∀ t, HasDerivAt f (t ^ n * g t) t) :
+    (hd : ∀ t, 0 ≤ t → HasDerivAt f (t ^ n * g t) t) :
     FI n v (l + n + 1) (k + 1) (Fm.pr p ka kb A G f1) f :=
   Fm.Is.pr hv hn hp hG hk (Sc.Is.congr h1 (by
     unfold ht
-    rw [mul_one])) fun s hs => (ht_der (g := g) (a := 0) (b := 1) n k (zero_le_one.trans hs) fun t =>
-    (hd t).congr_deriv (by ring)).congr_deriv (by ring)
+    rw [mul_one])) fun s hs => (ht_der (g := g) (a := 0) (b := 1) n k (zero_le_one.trans hs) fun t t0 =>
+    (hd t t0).congr_deriv (by ring)).congr_deriv (by ring)
 
 theorem FI.one (hv : |v| ≤ 1) : FI n v 0 0 Fm.one fun _ => 1 :=
   (Fm.one_is hv).congr fun s _ => by

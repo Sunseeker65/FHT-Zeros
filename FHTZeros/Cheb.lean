@@ -293,7 +293,9 @@ theorem resid_ok (hv : |v| ≤ 1) {R : ℕ} {al be : Af} {b1 b2 : ℤ} {A : List
       (R : ℝ) * (((resid R al be b1 b2 A G).1 : ℕ) : ℝ) := by
   have ok' : (16 * (al.n + be.n) * nL (symL A) + 64 * R * (b1.natAbs + b2.natAbs) * nL (derL A) +
       16 * R * G.n < hH ∧ A.length = nN) ∧ 0 < R := by
-    simpa [resid, Nat.blt_eq] using ok
+    have a := Bool.and_eq_true_iff.1 ok
+    have b := Bool.and_eq_true_iff.1 a.1
+    exact ⟨⟨Nat.le_of_ble_eq_true b.1, Nat.eq_of_beq_eq_true b.2⟩, Nat.le_of_ble_eq_true a.2⟩
   obtain ⟨⟨o1, o2⟩, o3⟩ := ok'
   have z0 : z ≠ 0 := by
     intro h
@@ -310,7 +312,7 @@ theorem resid_ok (hv : |v| ≤ 1) {R : ℕ} {al be : Af} {b1 b2 : ℤ} {A : List
   have l1 := symL_len A A0
   have l2 := derL_len A A0
   rw [o2] at F F' l1 l2
-  have nn : nN = 20 := rfl
+  have nn : nN = 32 := rfl
   -- the three multipliers
   obtain ⟨m1, hm1⟩ : ∃ m : List V4, m = [V4.z, ⟨4 * be.a, 4 * be.b, 0, 0⟩,
     ⟨8 * be.a + 16 * al.a, 8 * be.b + 16 * al.b, 0, 0⟩, ⟨4 * be.a, 4 * be.b, 0, 0⟩] := ⟨_, rfl⟩

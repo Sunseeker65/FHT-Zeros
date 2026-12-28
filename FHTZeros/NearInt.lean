@@ -570,8 +570,8 @@ theorem Nm.is_exp (hv : |v| ≤ 1) (hn : 0 < n) {sg : ℤ} (hs : |(sg : ℝ)| = 
     rw [e2, abs_mul, abs_of_pos d_pos]
     refine (mul_le_mul_of_nonneg_left b d_pos.le).trans ?_
     rw [mul_pow]
-    show _ ≤ ((70 : ℕ) : ℝ) * s ^ jJ
-    have : (dD : ℝ) * ((3 / 2 : ℝ) ^ jJ / (jJ.factorial : ℝ) * 2) ≤ 70 := by
+    show _ ≤ ((1 : ℕ) : ℝ) * s ^ jJ
+    have : (dD : ℝ) * ((3 / 2 : ℝ) ^ jJ / (jJ.factorial : ℝ) * 2) ≤ 1 := by
       unfold dD jJ
       norm_num [Nat.factorial]
     have h2 := mul_le_mul_of_nonneg_right this (pow_nonneg s0 jJ)
