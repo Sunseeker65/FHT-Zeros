@@ -1,4 +1,4 @@
-import FHTZeros.NearModel
+import FHTZeros.Recip
 
 /-!
 # Integrals, values at s = 1 and exponentials of the series at the bang
@@ -77,40 +77,6 @@ theorem Nm.Is.sc (hn : 0 < n) (hv : |v| ≤ 1) {a : Nm} {c : Sc} {k : ℝ} (hc :
     push_cast
     ring
 
-/-! ### Division of a word by an affine function -/
-
-theorem V4.dv_err (hv : |v| ≤ 1) (k A B : ℤ) (w : V4) :
-    |(k : ℝ) * ev4 v w - (A + B * v) * ev4 v (w.dv k A B).1| ≤ ((w.dv k A B).2 : ℕ) := by
-  unfold V4.dv
-  dsimp only
-  obtain ⟨a, ha⟩ : ∃ a, a = k * w.a / A := ⟨_, rfl⟩
-  rw [← ha]
-  obtain ⟨b, hb⟩ : ∃ b, b = (k * w.b - B * a) / A := ⟨_, rfl⟩
-  rw [← hb]
-  obtain ⟨c, hc⟩ : ∃ c, c = (k * w.c - B * b) / A := ⟨_, rfl⟩
-  rw [← hc]
-  obtain ⟨d, hd⟩ : ∃ d, d = (k * w.d - B * c) / A := ⟨_, rfl⟩
-  rw [← hd]
-  have m : ∀ (x y p q : ℝ), |x| ≤ p → |y| ≤ q → |x + v * y| ≤ p + q := by
-    intro x y p q hx hy
-    refine (abs_add_le _ _).trans (add_le_add hx ?_)
-    rw [abs_mul]
-    exact (mul_le_of_le_one_left (abs_nonneg _) hv).trans hy
-  have c' : ∀ z : ℤ, |((z : ℤ) : ℝ)| ≤ ((z.natAbs : ℕ) : ℝ) := fun z => by rw [Nat.cast_natAbs, Int.cast_abs]
-  have e : (k : ℝ) * ev4 v w - (A + B * v) * ev4 v ⟨a, b, c, d⟩ =
-      ((k * w.a - A * a : ℤ) : ℝ) + v * (((k * w.b - B * a - A * b : ℤ) : ℝ) +
-        v * (((k * w.c - B * b - A * c : ℤ) : ℝ) + v * (((k * w.d - B * c - A * d : ℤ) : ℝ) +
-          v * ((-(B * d) : ℤ) : ℝ)))) := by
-    unfold ev4
-    push_cast
-    ring
-  rw [e]
-  refine (m _ _ _ _ (c' _) (m _ _ _ _ (c' _) (m _ _ _ _ (c' _) (m _ _ _ _ (c' _) (c' _))))).trans
-    (le_of_eq ?_)
-  rw [Int.natAbs_neg]
-  push_cast
-  ring
-
 /-! ### Integrals -/
 
 theorem eL_zrs (v : ℝ) (l : List V4) : ∀ d : ℕ, eL (X : ℝ[X]) (C v) (zrs d l) = X ^ d * eL X (C v) l
@@ -123,49 +89,6 @@ theorem eL_zrs (v : ℝ) (l : List V4) : ∀ d : ℕ, eL (X : ℝ[X]) (C v) (zrs
 theorem len_zrs (l : List V4) : ∀ d : ℕ, (zrs d l).length = l.length + d
   | 0 => rfl
   | d + 1 => by simp [zrs, len_zrs l d]; ring
-
-theorem mkF_ok (l : List V4) (e M : ℕ) (h : l.length ≤ M) : (mkF l e).Ok M := ⟨rfl, le_rfl, h⟩
-
-theorem len_prW (p : Pl) (jd : ℕ) : ∀ (l : List V4) (md : ℕ), (prW p jd md l).1.length = l.length
-  | [], _ => rfl
-  | w :: l, md => by simp [prW, len_prW p jd l]
-
-/-- The words of the integral: each coefficient is divided by its exponent. -/
-theorem prW_err (hv : |v| ≤ 1) (hn : 0 < n) {p : Pl} (hp : p.At n v) (hR : 0 < p.R) (jd : ℕ)
-    (hj : 0 < jd) : ∀ (l : List V4) (md : ℕ) (K : ℕ), l.length ≤ K →
-    ∑ i ∈ Finset.range K, |ev4 v (l.getD i V4.z) / ((jd : ℝ) + ((md + i : ℕ) : ℝ) * n) -
-      ev4 v ((prW p jd md l).1.getD i V4.z)| ≤ ((prW p jd md l).2 : ℕ) / ((p.R : ℝ) * jd)
-  | [], md, K, _ => by simp [prW, ev4, V4.z]
-  | w :: l, md, 0, h => absurd h (by simp)
-  | w :: l, md, K + 1, h => by
-      have ih := prW_err hv hn hp hR jd hj l (md + 1) K (by simpa using h)
-      have R0 : (0 : ℝ) < p.R := by exact_mod_cast hR
-      have j0 : (0 : ℝ) < jd := by exact_mod_cast hj
-      have m0 : (0 : ℝ) ≤ md := Nat.cast_nonneg _
-      rw [Finset.sum_range_succ']
-      simp only [prW, List.getD_cons_zero, List.getD_cons_succ]
-      have e1 : ∀ i : ℕ, ((md + (i + 1) : ℕ) : ℝ) = ((md + 1 + i : ℕ) : ℝ) := fun i => by push_cast; ring
-      simp only [e1]
-      have dv := V4.dv_err hv p.R (jd * p.R + md * p.N0) (md * p.W) w
-      obtain ⟨q, hq⟩ : ∃ q, q = w.dv p.R (jd * p.R + md * p.N0) (md * p.W) := ⟨_, rfl⟩
-      rw [← hq] at dv ⊢
-      have den : ((jd * p.R + md * p.N0 : ℤ) : ℝ) + ((md * p.W : ℤ) : ℝ) * v = p.R * (jd + md * n) := by
-        have : (p.R : ℝ) * n = p.N0 + p.W * v := hp
-        push_cast
-        linear_combination (-(md : ℝ)) * this
-      rw [den] at dv
-      have pos : 0 < (jd : ℝ) + md * n := by positivity
-      have first : |ev4 v w / ((jd : ℝ) + ((md + 0 : ℕ) : ℝ) * n) - ev4 v q.1| ≤ (q.2 : ℕ) / ((p.R : ℝ) * jd) := by
-        rw [_root_.add_zero]
-        have e2 : ev4 v w / ((jd : ℝ) + md * n) - ev4 v q.1 =
-            ((p.R : ℝ) * ev4 v w - p.R * (jd + md * n) * ev4 v q.1) / (p.R * (jd + md * n)) := by
-          field_simp
-        rw [e2, abs_div, abs_of_pos (mul_pos R0 pos)]
-        refine div_le_div₀ (Nat.cast_nonneg _) (by simpa using dv) (mul_pos R0 j0) ?_
-        exact mul_le_mul_of_nonneg_left (by nlinarith) R0.le
-      refine (add_le_add ih first).trans (le_of_eq ?_)
-      push_cast
-      ring
 
 /-- ∫ s^(d−1+dn) s^j p(s^n) as polynomial in s^n. -/
 noncomputable def prP (n : ℝ) (d j : ℕ) (p : ℝ[X]) : ℝ[X] :=
@@ -193,37 +116,233 @@ theorem prP_coeff (n : ℝ) (d j : ℕ) (p : ℝ[X]) (i : ℕ) : (prP n d j p).c
     refine Finset.sum_eq_zero fun b _ => ?_
     rw [ite_eq_right (by omega)]
 
-theorem prP_row (hv : |v| ≤ 1) (hn : 0 < n) {p : Pl} (hp : p.At n v) (hR : 0 < p.R) (d j : ℕ)
-    (hd : 0 < d) {r : Row} {P : ℝ[X]} (h : r.Has X (C v) l1 (j + 1) P) :
-    (mkF (zrs d (prW p (j + d) d r.F).1) (((prW p (j + d) d r.F).2 + p.R * r.e) / (p.R * (j + d)) + 1)).Has
-      X (C v) l1 (j + d + 1) (prP n d j P) := by
-  obtain ⟨Q, hQ⟩ : ∃ Q, Q = prW p (j + d) d r.F := ⟨_, rfl⟩
-  have lQ : Q.1.length = r.F.length := by rw [hQ, len_prW]
-  have er := prW_err hv hn hp hR (j + d) (by omega) r.F d
-  rw [← hQ] at er ⊢
-  refine ⟨mkF_ok _ _ _ (by rw [len_zrs, lQ]; have := h.ok.l; omega), ?_⟩
-  show l1 (prP n d j P - eL X (C v) (zrs d Q.1)) ≤ _
-  obtain ⟨K, hK⟩ : ∃ K, K = max P.natDegree r.F.length + 1 := ⟨_, rfl⟩
-  have R0 : (0 : ℝ) < p.R := by exact_mod_cast hR
-  have j0 : (0 : ℝ) < ((j + d : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < j + d)
-  have co : ∀ i, (prP n d j P - eL X (C v) (zrs d Q.1)).coeff i = if d ≤ i then
-      P.coeff (i - d) / (((j + d : ℕ) : ℝ) + (i : ℝ) * n) - ev4 v (Q.1.getD (i - d) V4.z) else 0 := by
+/-- The same without the factor x^d. -/
+noncomputable def prU (n : ℝ) (d j : ℕ) (p : ℝ[X]) : ℝ[X] :=
+  ∑ i ∈ Finset.range (p.natDegree + 1), monomial i (p.coeff i / (((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n))
+
+theorem prU_coeff (n : ℝ) (d j : ℕ) (p : ℝ[X]) (i : ℕ) : (prU n d j p).coeff i =
+    p.coeff i / (((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n) := by
+  unfold prU
+  rw [finsetSum_coeff]
+  simp only [coeff_monomial_apply]
+  by_cases k : i < p.natDegree + 1
+  · rw [Finset.sum_eq_single i]
+    · rw [ite_eq_left rfl]
+    · intro b _ hb
+      rw [ite_eq_right hb]
+    · intro hb
+      exact absurd (Finset.mem_range.2 k) hb
+  · rw [coeff_eq_zero_of_natDegree_lt (by omega), zero_div]
+    refine Finset.sum_eq_zero fun b hb => ?_
+    have := Finset.mem_range.1 hb
+    rw [ite_eq_right (by omega)]
+
+theorem prP_U (n : ℝ) (d j : ℕ) (p : ℝ[X]) : prP n d j p = X ^ d * prU n d j p := by
+  ext i
+  rw [prP_coeff, coeff_X_pow_mul', prU_coeff]
+  by_cases h : d ≤ i
+  · rw [ite_eq_left h, ite_eq_left h, show d + (i - d) = i by omega]
+  · rw [ite_eq_right h, ite_eq_right h]
+
+theorem Row.Has.shf (hv : |v| ≤ 1) {r : Row} {M : ℕ} {p : ℝ[X]} (h : r.Has X (C v) l1 M p) (d : ℕ) :
+    (r.shf d).Has X (C v) l1 (M + d) (X ^ d * p) := by
+  have z : ∀ d : ℕ, pkL (zrs d r.F) = pkL r.F * ((bB7 ^ d : ℕ) : ℤ) := by
+    intro d
+    induction d with
+    | zero => simp [zrs]
+    | succ d ih =>
+      simp only [zrs, pkL, ih, pk4, V4.z]
+      push_cast
+      ring
+  have k : ∀ d : ℕ, nL (zrs d r.F) = nL r.F := by
+    intro d
+    induction d with
+    | zero => rfl
+    | succ d ih =>
+      simp only [zrs, nL, List.map_cons, List.sum_cons] at *
+      rw [ih]
+      simp [V4.n, V4.z]
+  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+  · show r.P * ((bB7 ^ d : ℕ) : ℤ) = pkL (zrs d r.F)
+    rw [z, h.ok.P]
+  · show nL (zrs d r.F) ≤ r.n
+    rw [k]
+    exact h.ok.n
+  · show (zrs d r.F).length ≤ M + d
+    rw [len_zrs]
+    have := h.ok.l
+    omega
+  · show l1 (X ^ d * p - eL X (C v) (zrs d r.F)) ≤ r.e
+    rw [eL_zrs, ← mul_sub]
+    have a : ∀ (d : ℕ) (q : ℝ[X]), l1 (X ^ d * q) ≤ l1 q := by
+      intro d
+      induction d with
+      | zero => intro q; simp
+      | succ d ih =>
+        intro q
+        rw [pow_succ', mul_assoc]
+        exact ((size_poly hv).xm _).trans (ih q)
+    exact (a d _).trans h.h
+
+/-- The error `prE` of the numbers R/(A + Bν) in a row. -/
+theorem prE_ok (hv : |v| ≤ 1) {R N0 W d jd i : ℕ} (hR : 0 < R) (h2 : 2 * W ≤ N0) (hd : 0 < d) (hi : d + i ≤ jd) :
+    |(dD : ℝ) * R / (((jd * R + d * N0 + i * N0 : ℕ) : ℝ) + ((d * W + i * W : ℕ) : ℝ) * v) -
+      ev4 v (rcw R (jd * R + d * N0 + i * N0) (d * W + i * W))| ≤ (prE R N0 W jd : ℕ) := by
+  obtain ⟨m, hm⟩ : ∃ m, m = d + i := ⟨_, rfl⟩
+  rw [show jd * R + d * N0 + i * N0 = jd * R + m * N0 by rw [hm]; ring, show d * W + i * W = m * W by rw [hm]; ring]
+  have jp : 0 < jd := by omega
+  have jR : 0 < jd * R := Nat.mul_pos jp hR
+  have mW : 2 * (m * W) ≤ m * N0 := by nlinarith
+  have lt : m * W < jd * R + m * N0 := by omega
+  have e := rcw_err hv R (jd * R + m * N0) (m * W) lt
+  refine e.trans ?_
+  obtain ⟨A, hA⟩ : ∃ A, A = jd * R + m * N0 := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B, B = m * W := ⟨_, rfl⟩
+  rw [← hA, ← hB] at lt ⊢
+  have A0 : 0 < A := by omega
+  have Ar : (0 : ℝ) < A := by exact_mod_cast A0
+  have Br : (0 : ℝ) ≤ B := Nat.cast_nonneg _
+  have ABr : (0 : ℝ) < (A : ℝ) - B := by
+    have : (B : ℝ) < A := by exact_mod_cast lt
+    linarith
+  have D := d_pos
+  have Rr : (0 : ℝ) < R := by exact_mod_cast hR
+  have jr : (0 : ℝ) < jd := by exact_mod_cast jp
+  have fl : ∀ x : ℕ, ∀ y : ℝ, (x : ℝ) ≤ y → ((x * B / A : ℕ) : ℝ) ≤ y * (B / A) := fun x y hx => by
+    refine (Nat.cast_div_le).trans ?_
+    push_cast
+    rw [mul_div_assoc]
+    exact mul_le_mul_of_nonneg_right hx (by positivity)
+  have a0 : ((dD * R / A : ℕ) : ℝ) ≤ dD * R / A := by
+    have := Nat.cast_div_le (α := ℝ) (m := dD * R) (n := A)
+    push_cast at this
+    exact this
+  have a3 := fl _ _ (fl _ _ (fl _ _ a0))
+  -- B / A ≤ W / Q
+  obtain ⟨Q, hQ⟩ : ∃ Q : ℕ, Q = R + N0 := ⟨_, rfl⟩
+  have Q0 : (0 : ℝ) < Q := by rw [hQ]; exact_mod_cast (by omega : 0 < R + N0)
+  have QW : (0 : ℝ) < (Q : ℝ) - W := by
+    have : (W : ℝ) < Q := by rw [hQ]; exact_mod_cast (by omega : W < R + N0)
+    linarith
+  have ratio : (B : ℝ) / A ≤ W / Q := by
+    rw [div_le_div_iff₀ Ar Q0]
+    have : B * Q ≤ W * A := by
+      rw [hA, hB, hQ]
+      have : m * W * R ≤ jd * W * R := Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega))
+      nlinarith
+    exact_mod_cast this
+  have den : (jd : ℝ) * R ≤ A - B := by
+    have : jd * R + B ≤ A := by omega
+    have : ((jd * R + B : ℕ) : ℝ) ≤ A := by exact_mod_cast this
+    push_cast at this
+    linarith
+  have bA : (B : ℝ) ≤ A - B := by
+    have : 2 * B ≤ A := by omega
+    have : ((2 * B : ℕ) : ℝ) ≤ A := by exact_mod_cast this
+    push_cast at this
+    linarith
+  have main : (B : ℝ) * ((dD * R / A * B / A * B / A * B / A : ℕ) : ℝ) / (A - B) ≤
+      dD * W ^ 4 / (Q ^ 3 * (Q - W) * jd) := by
+    calc (B : ℝ) * ((dD * R / A * B / A * B / A * B / A : ℕ) : ℝ) / (A - B)
+        ≤ B * (dD * R / A * (B / A) * (B / A) * (B / A)) / (A - B) :=
+          div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left a3 Br) ABr.le
+      _ = dD * (B / A) ^ 4 * (R / (A - B)) := by field_simp
+      _ ≤ dD * (W / Q) ^ 4 * (1 / jd) := by
+          refine mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ratio 4) D.le) ?_ (by positivity)
+            (by positivity)
+          rw [div_le_div_iff₀ ABr jr]
+          linarith
+      _ ≤ dD * (W / Q) ^ 4 * (Q / ((Q - W) * jd)) := by
+          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+          rw [div_le_div_iff₀ jr (by positivity)]
+          have : (0 : ℝ) ≤ W * jd := by positivity
+          nlinarith
+      _ = _ := by field_simp
+  have split : (4 * (A : ℝ) + B * ((dD * R / A * B / A * B / A * B / A : ℕ) : ℝ)) / (A - B) =
+      4 + 4 * (B / (A - B)) + B * ((dD * R / A * B / A * B / A * B / A : ℕ) : ℝ) / (A - B) := by
+    field_simp
+    ring
+  have b1 : (B : ℝ) / (A - B) ≤ 1 := (div_le_one ABr).2 bA
+  have den0 : 0 < Q ^ 3 * (Q - W) * jd := by
+    have : 0 < Q := by exact_mod_cast Q0
+    have : 0 < Q - W := by omega
+    positivity
+  have fin : (dD : ℝ) * W ^ 4 / (Q ^ 3 * (Q - W) * jd) ≤ ((dD * W ^ 4 / (Q ^ 3 * (Q - W) * jd) : ℕ) : ℝ) + 1 := by
+    have t := Nat.lt_div_mul_add (a := dD * W ^ 4) den0
+    have t2 : ((dD * W ^ 4 : ℕ) : ℝ) ≤ ((dD * W ^ 4 / (Q ^ 3 * (Q - W) * jd) * (Q ^ 3 * (Q - W) * jd) + Q ^ 3 * (Q - W) * jd : ℕ) : ℝ) := by
+      exact_mod_cast t.le
+    have c : ((Q - W : ℕ) : ℝ) = (Q : ℝ) - W := Nat.cast_sub (by omega)
+    rw [div_le_iff₀ (by positivity)]
+    push_cast [c] at t2 ⊢
+    linarith
+  have de : ((prE R N0 W jd : ℕ) : ℝ) = 12 + ((dD * W ^ 4 / (Q ^ 3 * (Q - W) * jd) : ℕ) : ℝ) := by
+    rw [hQ, ← Nat.cast_ofNat, ← Nat.cast_add]
+    rfl
+  rw [de, split]
+  linarith
+
+theorem prRow_ok (hv : |v| ≤ 1) (hn : 0 < n) {p : Pl} (hp : p.At n v) (hR : 0 < p.R) (h0 : 0 ≤ p.N0) (h1 : 0 ≤ p.W)
+    (h2 : 2 * p.W.toNat ≤ p.N0.toNat) (d j : ℕ) (hd : 0 < d) {r : Row} {P : ℝ[X]} (h : r.Has X (C v) l1 (j + 1) P)
+    (sz : r.n * (4 * dD) < hH) : (prRow p.R p.N0.toNat p.W.toNat d j r).Has X (C v) l1 (j + d + 1) (prP n d j P) := by
+  obtain ⟨R, eR⟩ : ∃ R, R = p.R := ⟨_, rfl⟩
+  obtain ⟨N0, eN⟩ : ∃ N0, N0 = p.N0.toNat := ⟨_, rfl⟩
+  obtain ⟨W, eW⟩ : ∃ W, W = p.W.toNat := ⟨_, rfl⟩
+  have nv : (R : ℝ) * n = N0 + W * v := by
+    have a : ((N0 : ℕ) : ℤ) = p.N0 := by rw [eN]; exact Int.toNat_of_nonneg h0
+    have b : ((W : ℕ) : ℤ) = p.W := by rw [eW]; exact Int.toNat_of_nonneg h1
+    have : (p.R : ℝ) * n = p.N0 + p.W * v := hp
+    rw [← a, ← b, ← eR] at this
+    exact_mod_cast this
+  rw [← eR] at hR ⊢
+  rw [← eN, ← eW] at h2 ⊢
+  have dp : 0 < dD := by unfold dD; norm_num
+  have nh : r.n < hH := by nlinarith
+  have jd0 : 0 < j + d := by omega
+  obtain ⟨L, hL⟩ : ∃ L, L = rcL R N0 W ((j + d) * R + d * N0) (d * W) r.F := ⟨_, rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T, T = (r.P + (off (j + 1) : ℕ)).toNat := ⟨_, rfl⟩
+  have T1 : (T : ℤ) = pkL r.F + (off (j + 1) : ℕ) := by
+    rw [hT, Int.toNat_of_nonneg (h.ok.pk.pos nh).1, h.ok.P]
+  have S := prS_eq R N0 W (j + 1) r.F ((j + d) * R + d * N0) (d * W) T h.ok.l (h.ok.n.trans_lt nh) T1
+  rw [← hL] at S
+  have lL : L.length ≤ j + 1 := by rw [hL, len_rcL]; exact h.ok.l
+  have nN : nL7 L ≤ r.n * (4 * dD) := by
+    rw [hL]
+    refine (n_rcL R N0 W (by omega) r.F _ _ ?_ ?_).trans (Nat.mul_le_mul_right _ h.ok.n)
+    · have := Nat.mul_le_mul_left d (by omega : W ≤ N0)
+      omega
+    · have := Nat.le_mul_of_pos_left R jd0
+      omega
+  have rep : Rep (X : ℝ[X]) (C v) (j + 1) (r.n * (4 * dD)) (eL7 (bB7 : ℤ) (bB : ℤ) L) (eL7 X (C v) L) :=
+    ⟨L, lL, nN, rfl, rfl⟩
+  obtain ⟨q, hq⟩ : ∃ q, q = prS R N0 W (j + 1) ((j + d) * R + d * N0) (d * W) T := ⟨_, rfl⟩
+  rw [← hq] at S
+  obtain ⟨o1, o2⟩ := (show Pk (j + 1) (r.n * (4 * dD)) (eL7 (bB7 : ℤ) (bB : ℤ) L) from ⟨L, lL, nN, rfl⟩).pos sz
+  have T2 : ((lo (sM (j + 1)) (q.1 + off (j + 1) - q.2) : ℕ) : ℤ) = eL7 (bB7 : ℤ) (bB : ℤ) L + (off (j + 1) : ℕ) := by
+    have le : q.2 ≤ q.1 + off (j + 1) := by
+      rw [← S] at o1
+      omega
+    have e : ((q.1 + off (j + 1) - q.2 : ℕ) : ℤ) = eL7 (bB7 : ℤ) (bB : ℤ) L + (off (j + 1) : ℕ) := by
+      rw [← S]
+      omega
+    rw [lo_eq, ← bB7_two, Int.natCast_mod, e, Int.emod_eq_of_lt o1 (by exact_mod_cast o2)]
+  have H := Rep.mkN (size_poly hv) rep sz T2 (p := prU n d j P) (e := r.n * prE R N0 W (j + d) + r.e * (dD / (j + d) + 1)) ?_
+  · have := H.shf hv d
+    rw [← prP_U, show j + 1 + d = j + d + 1 by ring] at this
+    rw [hq, hT] at this
+    exact this
+  -- the error
+  obtain ⟨K, hK⟩ : ∃ K, K = P.natDegree + r.F.length + (eL X (C v) r.F).natDegree + (eL7 X (C v) L).natDegree + 1 := ⟨_, rfl⟩
+  have co : ∀ i, (((dD : ℕ) : ℝ[X]) * prU n d j P - eL7 X (C v) L).coeff i =
+      (dD : ℝ) * (P.coeff i / (((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n)) -
+      ev4 v (r.F.getD i V4.z) * ev4 v (rcw R ((j + d) * R + d * N0 + i * N0) (d * W + i * W)) := by
     intro i
-    rw [coeff_sub, prP_coeff, eL_zrs, coeff_X_pow_mul', coeff_eL]
-    by_cases h : d ≤ i <;> simp [h]
-  have deg : (prP n d j P - eL X (C v) (zrs d Q.1)).natDegree < d + K := by
-    rw [Nat.lt_iff_add_one_le, show d + K = d + max P.natDegree r.F.length + 1 by omega]
-    refine Nat.succ_le_succ (natDegree_le_iff_coeff_eq_zero.2 fun i hi => ?_)
-    rw [co, ite_eq_left (by omega), coeff_eq_zero_of_natDegree_lt (by omega),
-      List.getD_eq_default _ _ (by omega)]
+    rw [coeff_sub, coeff_eL7, hL, getD_rcL, ← C_eq_natCast, coeff_C_mul, prU_coeff]
+  have dg : (((dD : ℕ) : ℝ[X]) * prU n d j P - eL7 X (C v) L).natDegree < K := by
+    rw [hK]
+    refine Nat.lt_succ_of_le (natDegree_le_iff_coeff_eq_zero.2 fun i hi => ?_)
+    rw [co, coeff_eq_zero_of_natDegree_lt (by omega), List.getD_eq_default _ _ (by omega)]
     simp [ev4, V4.z]
-  rw [l1_eq deg, Finset.sum_range_add]
-  have z : ∑ x ∈ Finset.range d, |(prP n d j P - eL X (C v) (zrs d Q.1)).coeff x| = 0 := by
-    refine Finset.sum_eq_zero fun i hi => ?_
-    have := Finset.mem_range.1 hi
-    rw [co, ite_eq_right (by omega), abs_zero]
-  rw [z, _root_.zero_add]
-  have b1 := er K (by omega)
+  rw [l1_eq dg]
   have b2 : ∑ i ∈ Finset.range K, |P.coeff i - ev4 v (r.F.getD i V4.z)| ≤ r.e := by
     have h2 := h.h
     rw [l1_eq (M := K)] at h2
@@ -232,56 +351,94 @@ theorem prP_row (hv : |v| ≤ 1) (hn : 0 < n) {p : Pl} (hp : p.At n v) (hR : 0 <
       refine Nat.lt_succ_of_le (natDegree_le_iff_coeff_eq_zero.2 fun i hi => ?_)
       rw [coeff_sub, coeff_eL, coeff_eq_zero_of_natDegree_lt (by omega), List.getD_eq_default _ _ (by omega)]
       simp [ev4, V4.z]
-  have key : ∀ i ∈ Finset.range K, |(prP n d j P - eL X (C v) (zrs d Q.1)).coeff (d + i)| ≤
-      |P.coeff i - ev4 v (r.F.getD i V4.z)| / ((j + d : ℕ) : ℝ) +
-      |ev4 v (r.F.getD i V4.z) / (((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n) - ev4 v (Q.1.getD i V4.z)| := by
+  have b3 : ∑ i ∈ Finset.range K, |ev4 v (r.F.getD i V4.z)| ≤ r.n := by
+    have a : ∀ (l : List V4) (K : ℕ), ∑ i ∈ Finset.range K, |ev4 v (l.getD i V4.z)| ≤ nL l := by
+      intro l
+      induction l with
+      | nil => intro K; simp [ev4, V4.z]
+      | cons w l ih =>
+        intro K
+        cases K with
+        | zero => simp
+        | succ K =>
+          rw [Finset.sum_range_succ']
+          simp only [List.getD_cons_succ, List.getD_cons_zero]
+          have := (size_real (x := 0) (by simp) hv).ev4 w
+          have e : ((nL (w :: l) : ℕ) : ℝ) = nL l + w.n := by
+            simp only [nL, List.map_cons, List.sum_cons]
+            push_cast
+            ring
+          rw [e]
+          exact add_le_add (ih K) this
+    exact (a _ _).trans (by exact_mod_cast h.ok.n)
+  have R0 : (0 : ℝ) < R := by exact_mod_cast hR
+  have j0 : (0 : ℝ) < ((j + d : ℕ) : ℝ) := by exact_mod_cast jd0
+  have key : ∀ i ∈ Finset.range K, |(((dD : ℕ) : ℝ[X]) * prU n d j P - eL7 X (C v) L).coeff i| ≤
+      |ev4 v (r.F.getD i V4.z)| * (prE R N0 W (j + d) : ℕ) +
+      |P.coeff i - ev4 v (r.F.getD i V4.z)| * ((dD / (j + d) + 1 : ℕ) : ℝ) := by
     intro i _
-    rw [co, ite_eq_left (by omega), show d + i - d = i by omega]
+    rw [co]
     have pos : 0 < ((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n := by positivity
-    have e : P.coeff i / (((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n) - ev4 v (Q.1.getD i V4.z) =
-        (P.coeff i - ev4 v (r.F.getD i V4.z)) / (((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n) +
-        (ev4 v (r.F.getD i V4.z) / (((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n) - ev4 v (Q.1.getD i V4.z)) := by
-      rw [sub_div]
+    obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = ((j + d : ℕ) : ℝ) + ((d + i : ℕ) : ℝ) * n := ⟨_, rfl⟩
+    rw [← hδ] at pos ⊢
+    obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ, ρ = ev4 v (rcw R ((j + d) * R + d * N0 + i * N0) (d * W + i * W)) := ⟨_, rfl⟩
+    rw [← hρ]
+    have e : (dD : ℝ) * (P.coeff i / δ) - ev4 v (r.F.getD i V4.z) * ρ =
+        ev4 v (r.F.getD i V4.z) * (dD / δ - ρ) + (P.coeff i - ev4 v (r.F.getD i V4.z)) * (dD / δ) := by
+      field_simp
       ring
     rw [e]
-    refine (abs_add_le _ _).trans (add_le_add ?_ le_rfl)
-    rw [abs_div, abs_of_pos pos]
-    exact div_le_div_of_nonneg_left (abs_nonneg _) j0 (le_add_of_nonneg_right (by positivity))
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul]
+    refine add_le_add ?_ (mul_le_mul_of_nonneg_left ?_ (abs_nonneg _))
+    · by_cases ii : i < r.F.length
+      · refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+        have := prE_ok hv hR h2 hd (jd := j + d) (i := i) (by have := h.ok.l; omega)
+        rw [← hρ] at this
+        rw [show (dD : ℝ) / δ = dD * R / (((((j + d) * R + d * N0 + i * N0 : ℕ)) : ℝ) + ((d * W + i * W : ℕ) : ℝ) * v) by
+          rw [show (((((j + d) * R + d * N0 + i * N0 : ℕ)) : ℝ) + ((d * W + i * W : ℕ) : ℝ) * v) = R * δ by
+            rw [hδ]
+            push_cast
+            linear_combination (-((d : ℝ) + i)) * nv]
+          field_simp]
+        exact this
+      · rw [List.getD_eq_default _ _ (by omega)]
+        simp [ev4, V4.z]
+    · rw [abs_of_pos (div_pos d_pos pos)]
+      have t := Nat.lt_div_mul_add (a := dD) jd0
+      have t2 : ((dD : ℕ) : ℝ) ≤ ((dD / (j + d) + 1 : ℕ) : ℝ) * ((j + d : ℕ) : ℝ) := by
+        have : dD ≤ (dD / (j + d) + 1) * (j + d) := by
+          rw [add_mul, one_mul]
+          exact t.le
+        exact_mod_cast this
+      rw [div_le_iff₀ pos]
+      refine t2.trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
+      rw [hδ]
+      exact le_add_of_nonneg_right (by positivity)
   refine (Finset.sum_le_sum key).trans ?_
-  rw [Finset.sum_add_distrib, ← Finset.sum_div]
-  have t := add_le_add (div_le_div_of_nonneg_right b2 j0.le) b1
-  refine t.trans ?_
-  show _ ≤ (((Q.2 + p.R * r.e) / (p.R * (j + d)) + 1 : ℕ) : ℝ)
-  have q0 : 0 < p.R * (j + d) := Nat.mul_pos hR (by omega)
-  have fl : Q.2 + p.R * r.e < (Q.2 + p.R * r.e) / (p.R * (j + d)) * (p.R * (j + d)) + p.R * (j + d) :=
-    Nat.lt_div_mul_add q0
-  have fl2 : ((Q.2 + p.R * r.e : ℕ) : ℝ) ≤ (((Q.2 + p.R * r.e) / (p.R * (j + d)) + 1 : ℕ) : ℝ) * (p.R * (j + d) : ℕ) := by
-    have : Q.2 + p.R * r.e ≤ ((Q.2 + p.R * r.e) / (p.R * (j + d)) + 1) * (p.R * (j + d)) := by
-      rw [add_mul, one_mul]
-      exact fl.le
-    exact_mod_cast this
-  have e3 : (r.e : ℝ) / ((j + d : ℕ) : ℝ) + (Q.2 : ℕ) / ((p.R : ℝ) * ((j + d : ℕ) : ℝ)) =
-      ((Q.2 + p.R * r.e : ℕ) : ℝ) / ((p.R * (j + d) : ℕ) : ℝ) := by
-    push_cast
-    push_cast at j0
-    field_simp
-    ring
-  rw [e3, div_le_iff₀ (by exact_mod_cast q0)]
-  exact fl2
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul]
+  have f1 := mul_le_mul_of_nonneg_right b3 (Nat.cast_nonneg (α := ℝ) (prE R N0 W (j + d)))
+  have f2 := mul_le_mul_of_nonneg_right b2 (Nat.cast_nonneg (α := ℝ) (dD / (j + d) + 1))
+  push_cast at f1 f2 ⊢
+  linarith
 
-theorem rget_prR (p : Pl) (d : ℕ) : ∀ (l : List Row) (j0 j : ℕ), j < l.length → rget (prR p d j0 l) j =
-    mkF (zrs d (prW p (j0 + j + d) d (rget l j).F).1)
-      (((prW p (j0 + j + d) d (rget l j).F).2 + p.R * (rget l j).e) / (p.R * (j0 + j + d)) + 1)
+theorem rget_prR (R N0 W d : ℕ) : ∀ (l : List Row) (j0 j : ℕ), j < l.length →
+    rget (prR R N0 W d j0 l) j = prRow R N0 W d (j0 + j) (rget l j)
   | [], _, _, h => absurd h (by simp)
   | r :: l, j0, 0, _ => rfl
   | r :: l, j0, j + 1, h => by
-      have := rget_prR p d l (j0 + 1) j (by simpa using h)
-      rw [prR, rget, this, show j0 + 1 + j = j0 + (j + 1) by ring]
+      have := rget_prR R N0 W d l (j0 + 1) j (by simpa using h)
+      show rget (prR R N0 W d (j0 + 1) l) j = _
+      rw [this, show j0 + 1 + j = j0 + (j + 1) by ring]
       rfl
 
-theorem len_prR (p : Pl) (d : ℕ) : ∀ (l : List Row) (j0 : ℕ), (prR p d j0 l).length = l.length
+theorem len_prR (R N0 W d : ℕ) : ∀ (l : List Row) (j0 : ℕ), (prR R N0 W d j0 l).length = l.length
   | [], _ => rfl
-  | r :: l, j0 => by simp [prR, len_prR p d l]
+  | r :: l, j0 => by simp [prR, len_prR R N0 W d l]
+
+theorem sz_le (l : List Row) (j : ℕ) : (rget l j).n ≤ szR l :=
+  ((Nat.le_add_right _ _).trans (Finset.single_le_sum (f := fun k => (rget l k).sz) (fun _ _ => Nat.zero_le _)
+    (Finset.mem_range.2 (Nat.lt_succ_self j)))).trans (szR_ge l _)
 
 theorem rget_zrR (l : List Row) : ∀ d j : ℕ, rget (zrR d l) j = if d ≤ j then rget l (j - d) else Row.zero
   | 0, j => by simp [zrR]
@@ -320,20 +477,21 @@ theorem prP_int (hn : 0 < n) (d j : ℕ) (hd : 0 < d) (P : ℝ[X]) {s : ℝ} (s0
 theorem Nm.Is.pr (hn : 0 < n) (hv : |v| ≤ 1) {p : Pl} (hp : p.At n v) {a : Nm} (d : ℕ) (dJ : d ≤ jJ)
     (ha : a.Is n v S f) (hf : Continuous f) (hS : ∀ j i, S j i → S' (j + d) (i + d)) :
     (a.pr p d).Is n v S' fun s => ∫ y in (0 : ℝ)..s, y ^ (d - 1) * (y ^ n) ^ d * f y := fun q => by
-  have q' : (a.g = true ∧ 0 < d) ∧ 0 < p.R := by simpa [Nm.pr, Nat.blt_eq] using q
-  obtain ⟨l, P, a1, a2, a3⟩ := ha q'.1.1
-  have hd := q'.1.2
-  have hR := q'.2
-  obtain ⟨L, hL⟩ : ∃ L, L = prR p d 0 a.rs := ⟨_, rfl⟩
+  have q' : (((((a.g = true ∧ 0 < d) ∧ 0 < p.R) ∧ 2 * p.W.toNat ≤ p.N0.toNat) ∧ 0 ≤ p.W) ∧ 0 ≤ p.N0) ∧
+      szR a.rs * (4 * dD) < hH := by
+    simp only [Nm.pr, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq, decide_eq_true_eq] at q
+    exact q
+  obtain ⟨⟨⟨⟨⟨⟨ag, hd⟩, hR⟩, h2⟩, h1⟩, h0⟩, hs⟩ := q'
+  obtain ⟨l, P, a1, a2, a3⟩ := ha ag
+  obtain ⟨L, hL⟩ : ∃ L, L = prR p.R p.N0.toNat p.W.toNat d 0 a.rs := ⟨_, rfl⟩
   have lL : L.length = a.rs.length := by rw [hL, len_prR]
   have T : (a.pr p d).rs = zrR d (L.take (jJ - d)) := by rw [hL]; rfl
   have E : (a.pr p d).ep = a.ep + szR (L.drop (jJ - d)) := by rw [hL]; rfl
   have H : ∀ j, (rget L j).Has X (C v) l1 (j + d + 1) (prP n d j (P j)) := by
     intro j
     by_cases h : j < a.rs.length
-    · have := prP_row hv hn hp hR d j hd (a1 j)
-      rw [hL, rget_prR _ _ _ _ _ h]
-      simpa only [_root_.zero_add] using this
+    · rw [hL, rget_prR _ _ _ _ _ _ _ h, _root_.zero_add]
+      exact prRow_ok hv hn hp hR h0 h1 h2 d j hd (a1 j) ((Nat.mul_le_mul_right _ (sz_le a.rs j)).trans_lt hs)
     · have z : P j = 0 := Has.gone hv (a1 j) (by omega)
       rw [rget_ge _ _ (by omega), z]
       have : prP n d j 0 = 0 := by simp [prP]
@@ -395,8 +553,7 @@ theorem Nm.Is.pr (hn : 0 < n) (hv : |v| ≤ 1) {p : Pl} (hp : p.At n v) {a : Nm}
       have c3 : Continuous fun y : ℝ => y ^ (d - 1) * (y ^ n) ^ d * F y := wc.mul Fc
       rw [intervalIntegral.integral_add (ii c2) (ii c3),
         intervalIntegral.integral_finsetSum fun j _ => ii (c1 j)]
-      congr 1
-      exact Finset.sum_congr rfl fun j _ => prP_int hn d j hd (P j) s0
+      exact congrArg (fun x : ℝ => x + _) (Finset.sum_congr rfl fun j _ => prP_int hn d j hd (P j) s0)
     have rem : |∫ y in (0 : ℝ)..s, y ^ (d - 1) * (y ^ n) ^ d * F y| ≤ a.ep * s ^ jJ := by
       have := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := s)
         (f := fun y => y ^ (d - 1) * (y ^ n) ^ d * F y) (C := a.ep * s ^ jJ) (fun y hy => by
@@ -490,13 +647,13 @@ theorem Nm.Is.at1 (hv : |v| ≤ 1) {a : Nm} (ha : a.Is n v S f) : a.at1.Is v (f 
 
 theorem rget_expR (sg : ℤ) : ∀ (k j0 : ℕ) (a : ℤ) (b j : ℕ), j < k → ∃ (a' : ℤ) (b' : ℕ),
     rget (expR sg k j0 a b) j = row1 ⟨a' * dD / b', 0, 0, 0⟩ 1 ∧
-      (0 < b → 0 < b') ∧ ((0 < b) → (a' : ℝ) / b' = a / b * ((sg * 3 / 2 : ℝ) ^ j * (j0.factorial / (j0 + j).factorial)))
+      (0 < b → 0 < b') ∧ ((0 < b) → (a' : ℝ) / b' = a / b * ((sg * 5 / 2 : ℝ) ^ j * (j0.factorial / (j0 + j).factorial)))
   | 0, _, _, _, _, h => absurd h (by simp)
   | k + 1, j0, a, b, 0, _ => ⟨a, b, rfl, id, fun h => by
       have : ((j0.factorial : ℕ) : ℝ) ≠ 0 := by exact_mod_cast j0.factorial_ne_zero
       simp [this]⟩
   | k + 1, j0, a, b, j + 1, h => by
-      obtain ⟨a', b', e1, e2, e3⟩ := rget_expR sg k (j0 + 1) (a * sg * 3) (b * (2 * (j0 + 1))) j (by omega)
+      obtain ⟨a', b', e1, e2, e3⟩ := rget_expR sg k (j0 + 1) (a * sg * 5) (b * (2 * (j0 + 1))) j (by omega)
       refine ⟨a', b', e1, fun h => e2 (by positivity), fun h => ?_⟩
       rw [e3 (by positivity)]
       have b0 : (b : ℝ) ≠ 0 := by exact_mod_cast h.ne'
@@ -511,8 +668,8 @@ theorem len_expR (sg : ℤ) : ∀ (k j0 : ℕ) (a : ℤ) (b : ℕ), (expR sg k j
   | k + 1, j0, a, b => by simp [expR, len_expR sg k]
 
 theorem Nm.is_exp (hv : |v| ≤ 1) (hn : 0 < n) {sg : ℤ} (hs : |(sg : ℝ)| = 1) (h0 : ∀ j, S j 0) :
-    (Nm.exp sg).Is n v S fun s => Real.exp (sg * 3 / 2 * s) := fun _ => by
-  refine ⟨(len_expR sg jJ 0 1 1).le, fun j => if j < jJ then C ((dD : ℝ) * ((sg * 3 / 2 : ℝ) ^ j / j.factorial)) else 0,
+    (Nm.exp sg).Is n v S fun s => Real.exp (sg * 5 / 2 * s) := fun _ => by
+  refine ⟨(len_expR sg jJ 0 1 1).le, fun j => if j < jJ then C ((dD : ℝ) * ((sg * 5 / 2 : ℝ) ^ j / j.factorial)) else 0,
     fun j => ?_, fun j i c => ?_, fun s s0 s1 => ?_⟩
   · show (rget (expR sg jJ 0 1 1) j).Has X (C v) l1 (j + 1) _
     beta_reduce
@@ -523,7 +680,7 @@ theorem Nm.is_exp (hv : |v| ≤ 1) (hn : 0 < n) {sg : ℤ} (hs : |(sg : ℝ)| = 
       rw [e1, ite_eq_left h]
       refine Row.Has.mono (Row.Has.poly (has_one ?_)) (by omega)
       have f := fl1 (a' * dD) (k := (b' : ℤ)) (by exact_mod_cast b0.ne')
-      have e4 : (dD : ℝ) * ((sg * 3 / 2 : ℝ) ^ j / j.factorial) = ((a' * dD : ℤ) : ℝ) / ((b' : ℤ) : ℝ) := by
+      have e4 : (dD : ℝ) * ((sg * 5 / 2 : ℝ) ^ j / j.factorial) = ((a' * dD : ℤ) : ℝ) / ((b' : ℤ) : ℝ) := by
         rw [Int.cast_one, Nat.cast_one, div_one, one_mul, Nat.factorial_zero, Nat.cast_one,
           _root_.zero_add] at e3'
         rw [Int.cast_mul, Int.cast_natCast, Int.cast_natCast]
@@ -542,8 +699,8 @@ theorem Nm.is_exp (hv : |v| ≤ 1) (hn : 0 < n) {sg : ℤ} (hs : |(sg : ℝ)| = 
       | succ i => exact absurd coeff_C_succ c
     · rw [ite_eq_right h] at c
       exact absurd (coeff_zero _) c
-  · obtain ⟨x, hx⟩ : ∃ x : ℝ, x = sg * 3 / 2 * s := ⟨_, rfl⟩
-    have xa : |x| = 3 / 2 * s := by
+  · obtain ⟨x, hx⟩ : ∃ x : ℝ, x = sg * 5 / 2 * s := ⟨_, rfl⟩
+    have xa : |x| = 5 / 2 * s := by
       rw [hx, abs_mul, abs_div, abs_mul, hs, abs_of_nonneg s0]
       norm_num
     have b := Complex.exp_bound' (x := (x : ℂ)) (n := jJ) (by
@@ -557,19 +714,18 @@ theorem Nm.is_exp (hv : |v| ≤ 1) (hn : 0 < n) {sg : ℤ} (hs : |(sg : ℝ)| = 
       push_cast
       rfl
     rw [e, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, xa] at b
-    have e2 : (dD : ℝ) * Real.exp (sg * 3 / 2 * s) - ∑ j ∈ Finset.range jJ, s ^ j *
-        (if j < jJ then C ((dD : ℝ) * ((sg * 3 / 2 : ℝ) ^ j / j.factorial)) else 0).eval (s ^ n) =
+    have e2 : (dD : ℝ) * Real.exp (sg * 5 / 2 * s) - ∑ j ∈ Finset.range jJ, s ^ j *
+        (if j < jJ then C ((dD : ℝ) * ((sg * 5 / 2 : ℝ) ^ j / j.factorial)) else 0).eval (s ^ n) =
         (dD : ℝ) * (Real.exp x - ∑ m ∈ Finset.range jJ, x ^ m / (m.factorial : ℝ)) := by
       rw [mul_sub, Finset.mul_sum, ← hx]
-      congr 1
-      refine Finset.sum_congr rfl fun j hj => ?_
+      refine congrArg (fun y : ℝ => (dD : ℝ) * Real.exp x - y) (Finset.sum_congr rfl fun j hj => ?_)
       rw [ite_eq_left (Finset.mem_range.1 hj), eval_C, hx, mul_pow]
       ring
     rw [e2, abs_mul, abs_of_pos d_pos]
     refine (mul_le_mul_of_nonneg_left b d_pos.le).trans ?_
     rw [mul_pow]
     show _ ≤ ((1 : ℕ) : ℝ) * s ^ jJ
-    have : (dD : ℝ) * ((3 / 2 : ℝ) ^ jJ / (jJ.factorial : ℝ) * 2) ≤ 1 := by
+    have : (dD : ℝ) * ((5 / 2 : ℝ) ^ jJ / (jJ.factorial : ℝ) * 2) ≤ 1 := by
       unfold dD jJ
       norm_num [Nat.factorial]
     have h2 := mul_le_mul_of_nonneg_right this (pow_nonneg s0 jJ)

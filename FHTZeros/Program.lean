@@ -152,15 +152,16 @@ def prE (R N0 W jd : ℕ) : ℕ :=
   let A := Nat.add R N0
   Nat.add 12 (Nat.div (Nat.mul dD (Nat.pow W 4)) (Nat.mul (Nat.mul (Nat.pow A 3) (Nat.sub A W)) jd))
 def Row.shf (d : ℕ) (r : Row) : Row := ⟨Int.mul r.P (Int.ofNat (Nat.pow bB7 d)), zrs d r.F, r.n, r.e⟩
-/-- The rows of ∫ s^(d−1+dn) f. -/
+/-- Row j of ∫ s^(d−1+dn) f. -/
+def prRow (R N0 W d j : ℕ) (r : Row) : Row :=
+  let jd := Nat.add j d
+  let j1 := Nat.add j 1
+  let q := prS R N0 W j1 (Nat.add (Nat.mul jd R) (Nat.mul d N0)) (Nat.mul d W) (Int.toNat (Int.add r.P (Int.ofNat (off j1))))
+  (mkN j1 (lo (sM j1) (Nat.sub (Nat.add q.1 (off j1)) q.2))
+    (Nat.add (Nat.mul r.n (prE R N0 W jd)) (Nat.mul r.e (Nat.add (Nat.div dD jd) 1)))).shf d
 def prR (R N0 W d : ℕ) : ℕ → List Row → List Row
   | _, [] => []
-  | j, r :: l =>
-    let jd := Nat.add j d
-    let j1 := Nat.add j 1
-    let q := prS R N0 W j1 (Nat.add (Nat.mul jd R) (Nat.mul d N0)) (Nat.mul d W) (Int.toNat (Int.add r.P (Int.ofNat (off j1))))
-    (mkN j1 (lo (sM j1) (Nat.sub (Nat.add q.1 (off j1)) q.2))
-      (Nat.add (Nat.mul r.n (prE R N0 W jd)) (Nat.mul r.e (Nat.add (Nat.div dD jd) 1)))).shf d :: prR R N0 W d j1 l
+  | j, r :: l => prRow R N0 W d j r :: prR R N0 W d (Nat.add j 1) l
 
 def zrR : ℕ → List Row → List Row
   | 0, l => l
@@ -170,7 +171,7 @@ def zrR : ℕ → List Row → List Row
 def Nm.pr (p : Pl) (d : ℕ) (f : Nm) : Nm :=
   let l := prR p.R p.N0.toNat p.W.toNat d 0 f.rs
   ⟨zrR d (l.take (jJ - d)), f.ep + szR (l.drop (jJ - d)), f.g && Nat.blt 0 d && Nat.blt 0 p.R &&
-    Nat.blt p.W.toNat p.N0.toNat && decide (0 ≤ p.W) && Nat.blt (Nat.mul (szR f.rs) (Nat.mul 4 dD)) hH⟩
+    Nat.ble (Nat.mul 2 p.W.toNat) p.N0.toNat && decide (0 ≤ p.W) && decide (0 ≤ p.N0) && Nat.blt (Nat.mul (szR f.rs) (Nat.mul 4 dD)) hH⟩
 
 def sumW : List V4 → V4
   | [] => V4.z
