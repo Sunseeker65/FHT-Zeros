@@ -9,3 +9,5 @@ import FHTZeros.Variation
 import FHTZeros.DFiveNumber
 import FHTZeros.Pack
 import FHTZeros.Rows
+import FHTZeros.Program
+import FHTZeros.FiveProgram
