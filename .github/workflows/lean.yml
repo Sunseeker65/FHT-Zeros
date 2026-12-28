@@ -10,7 +10,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
       - name: Install Lean and fix the versions
@@ -40,6 +40,9 @@ jobs:
             zeros-${{ hashFiles('lean-toolchain', 'lakefile.toml', 'lake-manifest.json') }}-
       - name: Build
         id: build
+        env:
+          # A cell of C7 needs 4 GB, so three at a time.
+          LEAN_NUM_THREADS: 3
         run: |
           set +e -uo pipefail
           start=$(date +%s)

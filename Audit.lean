@@ -29,3 +29,7 @@ run_cmd do
   if theorems == 0 || !bad.isEmpty then
     throwError m!"AUDIT FAILED: {theorems} theorems, not allowed: {bad.toList.take 50}"
   logInfo m!"AUDIT PASS: {theorems} theorems, {constants} constants, only the three standard axioms"
+
+/-! The two aims, with their statements from `FHTZeros/Definitions.lean`. -/
+example : FHTZeros.AimFive := FHTZeros.aim_five
+example : FHTZeros.AimSeven := FHTZeros.aim_seven
