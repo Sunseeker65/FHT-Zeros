@@ -48,7 +48,7 @@ theorem cT_cont (h0 : 0 < n) (h1 : n < 1) : Continuous (cT n) := by
     (continuous_const.mul ((a.mul a).mul (b.mul b)))
 
 structure FiveIs (n v : ℝ) (f : Five) : Prop where
-  up : NI n v 0 (Cl 0 0) f.up up
+  up : NI n v 0 (fun _ m => m = 0) f.up up
   gam : NI n v 1 (Cl 1 0) f.gam (gam n)
   del : NI n v 1 (Cl 1 0) f.del (del n)
   gg : NI n v 1 (Cl 0 0) f.gg (gg n)
@@ -73,13 +73,14 @@ attribute [local irreducible] Nm.pr Nm.mul Nm.add Nm.sm Nm.cst Nm.at1 Nm.exp Fm.
 
 theorem five_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List V4) (hp : c.p.At n v)
     (hR : 0 < c.p.R) : FiveIs n v (five c E) := by
-  have up' : NI n v 0 (Cl 0 0) (Nm.exp 1) up :=
-    (Nm.is_exp hv h0 (sg := 1) (by simp) fun j => ⟨le_rfl, Nat.zero_le _⟩).congr fun s _ _ => by
+  have up0 : NI n v 0 (fun _ m => m = 0) (Nm.exp 1) up :=
+    (Nm.is_exp (S := fun _ m => m = 0) hv h0 (sg := 1) (by simp) fun j => rfl).congr fun s _ _ => by
       unfold ht up
       rw [pow_zero, div_one]
       congr 1
       push_cast
       ring
+  have up' : NI n v 0 (Cl 0 0) (Nm.exp 1) up := up0.mono fun _ _ q => ⟨Nat.zero_le _, by rw [q]; exact Nat.zero_le _⟩
   have ex' : NI n v 0 (Cl 0 0) (Nm.exp (-1)) ex :=
     (Nm.is_exp hv h0 (sg := -1) (by simp) fun j => ⟨le_rfl, Nat.zero_le _⟩).congr fun s _ _ => by
       unfold ht ex
@@ -175,7 +176,7 @@ theorem five_is (h0 : 0 < n) (h1 : n < 1) (hv : |v| ≤ 1) (c : CellA) (E : List
       have := cos_three (Real.pi * n)
       push_cast
       linarith)
-  exact ⟨up', gam', del', gg', lam', mu', nu', K', I', I3', Ef, a', ab', lead', mid', tl', SI.of c1', SI.of c2',
+  exact ⟨up0, gam', del', gg', lam', mu', nu', K', I', I3', Ef, a', ab', lead', mid', tl', SI.of c1', SI.of c2',
     SI.of cc⟩
 
 end FHTZeros.TM

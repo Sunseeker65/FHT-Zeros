@@ -95,31 +95,44 @@ structure CellC where
 def Pl.quart (p : Pl) (j : ℕ) : Sc :=
   let d := (4 * p.N0 - ((j : ℤ) - 2) * p.R).natAbs + 4 * p.W.natAbs
   let k : ℤ := 200000000000000000000
-  ⟨row1 ⟨(4 - (j : ℤ)) * (piN * dD / k), 0, 0, 0⟩ (dD * d * d / (p.R * p.R) + 2),
-    Nat.blt 0 p.R && (Nat.beq j 3 || Nat.beq j 5)⟩
+  ⟨row1 ⟨(4 - (j : ℤ)) * (piN * dD / k), 0, 0, 0⟩ (dD * d * d / (p.R * p.R) + 3),
+    Nat.blt 0 p.R && Nat.ble (2 * d) p.R && (Nat.beq j 3 || Nat.beq j 5)⟩
 
-def cFiveV (f : Five) (p : Pl) (c : CellC) : Sc :=
-  let p2 := ((f.c3'.mul f.I).sm 4).add ((f.c2.mul (f.K.mul (f.K.mul f.K))).sm 2)
-  let p1 := (f.c1.mul f.K).sm 4
-  let con := ((p2.mul (f.K.mul f.K)).add ((p1.mul (f.K.mul f.I)).sm 2)).add (f.I3.sm (-1))
+def cP2 (f : Five) : Sc := ((f.c3'.mul f.I).sm 4).add ((f.c2.mul (f.K.mul (f.K.mul f.K))).sm 2)
+def cP1 (f : Five) : Sc := (f.c1.mul f.K).sm 4
+def cCon (f : Five) : Sc :=
+  (((cP2 f).mul (f.K.mul f.K)).add (((cP1 f).mul (f.K.mul f.I)).sm 2)).add (f.I3.sm (-1))
+def cO (f : Five) : Sc :=
+  ((f.K.mul (f.I.mul f.c1)).sm 16).add (((f.K.mul f.K).mul (f.K.mul f.K)).sm 4)
+
+/-- The words without those that have exactly one factor t^n. -/
+def cF (f : Five) : Nm :=
   let w1 := (f.gam.mul f.del).add (f.mu.sm (-1))
   let w2 := f.gg.mul ((f.gg.mul w1).add (f.lam.sm (-2)))
-  let inner := (((f.gam.mul f.gam).sc p2).add (w2.sc p1)).add f.nu
-  let F := f.up.mul (inner.add (Nm.cst con))
-  let o := ((f.K.mul (f.I.mul f.c1)).sm 16).add (((f.K.mul f.K).mul (f.K.mul f.K)).sm 4)
-  let H := f.up.mul f.gam
-  let v1 := F.val p c.pole (fun _ m => Nat.beq m 1) 2 5
+  let inner := (((f.gam.mul f.gam).sc (cP2 f)).add (w2.sc (cP1 f))).add f.nu
+  f.up.mul (inner.add (Nm.cst (cCon f)))
+def cH (f : Five) : Nm := f.up.mul f.gam
+
+/-- The words with a factor t^n: cos 2πn times the value of e^(3s/2) γ. -/
+def cV3 (f : Five) (p : Pl) (c : CellC) : Sc :=
+  let H := cH f
   let v2 := f.c2.mul (H.val p c.pole (fun j m => Nat.beq m 0 || (Nat.beq m 1 && (Nat.beq j c.q))) 2 5)
-  let v3 := if Nat.beq c.q 0 then v2 else
+  if Nat.beq c.q 0 then v2 else
     let w := word H.rs c.q 1
     v2.add ((p.quart c.q).mul ⟨row1 w.1 w.2, true⟩)
-  let near := v1.add ((o.mul v3).sm (-1))
+
+def cFar (f : Five) (p : Pl) (c : CellC) : Sc :=
   let Ea := f.E.mul f.a
   let Eaa := Ea.mul f.a
-  let i2 := Fm.int p 3 1 c.h2 (Eaa.sc p2)
-  let i4 := Fm.int p 1 1 c.h4 ((((Ea.mul f.lead).sm 2).add ((Eaa.mul f.ab).sm (-1))).sc p1)
-  let i5 := Fm.int p 1 0 c.h5 ((Eaa.mul f.mid).sc p1)
+  let i2 := Fm.int p 3 1 c.h2 (Eaa.sc (cP2 f))
+  let i4 := Fm.int p 1 1 c.h4 ((((Ea.mul f.lead).sm 2).add ((Eaa.mul f.ab).sm (-1))).sc (cP1 f))
+  let i5 := Fm.int p 1 0 c.h5 ((Eaa.mul f.mid).sc (cP1 f))
   let i0 := Fm.int p 0 1 c.h0 f.tl
-  near.add (((i2.add (i4.add i5)).add (i0.sm (-1))).nu c.pole)
+  (i2.add (i4.add i5)).add (i0.sm (-1))
+
+/-- C₅ in the scaled units, multiplied by ν if `pole`. -/
+def cFiveV (f : Five) (p : Pl) (c : CellC) : Sc :=
+  let v1 := (cF f).val p c.pole (fun _ m => Nat.beq m 1) 2 5
+  (v1.add (((cO f).mul (cV3 f p c)).sm (-1))).add ((cFar f p c).nu c.pole)
 
 end FHTZeros.TM
