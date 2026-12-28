@@ -278,14 +278,14 @@ def cut : ℕ → List V7 → List V4
 
 def lost (l : List V7) : ℕ := (l.map fun h => h.e.natAbs + h.f.natAbs + h.g.natAbs).sum
 
-theorem word_ok (h : V7) (hn : h.n < hH) (r : ℤ) (N : ℕ)
+theorem word_raw (h : V7) (hn : h.n < hH) (r : ℤ) (N : ℕ)
     (e : (N : ℤ) = ev7 (bB : ℤ) h + off1 + (bB7 : ℤ) * r) :
     ((N / bB7 : ℕ) : ℤ) = r ∧
-    dg (N % bB7) = h.a / (dD : ℤ) ∧ dg (N % bB7 / bB) = h.b / (dD : ℤ) ∧
-    dg (N % bB7 / bB / bB) = h.c / (dD : ℤ) ∧ dg (N % bB7 / bB / bB / bB) = h.d / (dD : ℤ) ∧
-    da (N % bB7 / bB / bB / bB / bB) = h.e.natAbs ∧
-    da (N % bB7 / bB / bB / bB / bB / bB) = h.f.natAbs ∧
-    da (N % bB7 / bB / bB / bB / bB / bB / bB) = h.g.natAbs := by
+    ((N % bB7 % bB : ℕ) : ℤ) = h.a + hH ∧ ((N % bB7 / bB % bB : ℕ) : ℤ) = h.b + hH ∧
+    ((N % bB7 / bB / bB % bB : ℕ) : ℤ) = h.c + hH ∧ ((N % bB7 / bB / bB / bB % bB : ℕ) : ℤ) = h.d + hH ∧
+    ((N % bB7 / bB / bB / bB / bB % bB : ℕ) : ℤ) = h.e + hH ∧
+    ((N % bB7 / bB / bB / bB / bB / bB % bB : ℕ) : ℤ) = h.f + hH ∧
+    ((N % bB7 / bB / bB / bB / bB / bB / bB % bB : ℕ) : ℤ) = h.g + hH := by
   unfold V7.n at hn
   have B2 := bB_eq
   have b0 : (0 : ℤ) < (bB : ℤ) := by unfold bB; norm_num
@@ -340,6 +340,17 @@ theorem word_ok (h : V7) (hn : h.n < hH) (r : ℤ) (N : ℕ)
   obtain ⟨f1, f2⟩ := digit e2 bf.1 bf.2
   have g1 : ((N % bB7 / bB / bB / bB / bB / bB / bB % bB : ℕ) : ℤ) = h.g + hH := by
     rw [Int.natCast_mod, f2, Int.emod_eq_of_lt bg.1 bg.2]
+  exact ⟨q2, a1, b1, c1, d1, e1, f1, g1⟩
+
+theorem word_ok (h : V7) (hn : h.n < hH) (r : ℤ) (N : ℕ)
+    (e : (N : ℤ) = ev7 (bB : ℤ) h + off1 + (bB7 : ℤ) * r) :
+    ((N / bB7 : ℕ) : ℤ) = r ∧
+    dg (N % bB7) = h.a / (dD : ℤ) ∧ dg (N % bB7 / bB) = h.b / (dD : ℤ) ∧
+    dg (N % bB7 / bB / bB) = h.c / (dD : ℤ) ∧ dg (N % bB7 / bB / bB / bB) = h.d / (dD : ℤ) ∧
+    da (N % bB7 / bB / bB / bB / bB) = h.e.natAbs ∧
+    da (N % bB7 / bB / bB / bB / bB / bB) = h.f.natAbs ∧
+    da (N % bB7 / bB / bB / bB / bB / bB / bB) = h.g.natAbs := by
+  obtain ⟨q2, a1, b1, c1, d1, e1, f1, g1⟩ := word_raw h hn r N e
   exact ⟨q2, dg_eq a1, dg_eq b1, dg_eq c1, dg_eq d1, da_eq e1, da_eq f1, da_eq g1⟩
 
 theorem dec_ok : ∀ (M : ℕ) (l : List V7) (N : ℕ), l.length ≤ M → nL7 l < hH →
@@ -510,55 +521,57 @@ theorem len_cut : ∀ (M : ℕ) (l : List V7), (cut M l).length = M
   | M + 1, [] => by simp [cut, len_cut M]
   | M + 1, h :: l => by simp [cut, len_cut M]
 
+/-- With the offset the packed number is ≥ 0. -/
+theorem off_nn : ∀ M : ℕ, ∀ l : List V7, l.length ≤ M → nL7 l < hH →
+    0 ≤ eL7 (bB7 : ℤ) (bB : ℤ) l + (off M : ℕ) := by
+  intro M
+  induction M with
+  | zero =>
+    intro l hl hn
+    have : l = [] := List.eq_nil_of_length_eq_zero (by omega)
+    rw [this]
+    simp [eL7, off]
+  | succ M ih =>
+    intro l hl hn
+    have key : ∀ (h : V7), h.n < hH → 0 ≤ ev7 (bB : ℤ) h + off1 := by
+      intro h hh
+      unfold V7.n at hh
+      have e : ev7 (bB : ℤ) h + (off1 : ℤ) = (h.a + hH) + bB * ((h.b + hH) + bB * ((h.c + hH) +
+          bB * ((h.d + hH) + bB * ((h.e + hH) + bB * ((h.f + hH) + bB * (h.g + hH)))))) := by
+        unfold ev7 off1
+        push_cast
+        ring
+      rw [e]
+      have b0 : (0 : ℤ) ≤ (bB : ℤ) := Nat.cast_nonneg _
+      have := (by omega : 0 ≤ h.a + hH)
+      have := (by omega : 0 ≤ h.b + hH)
+      have := (by omega : 0 ≤ h.c + hH)
+      have := (by omega : 0 ≤ h.d + hH)
+      have := (by omega : 0 ≤ h.e + hH)
+      have := (by omega : 0 ≤ h.f + hH)
+      have := (by omega : 0 ≤ h.g + hH)
+      positivity
+    have b7 : (0 : ℤ) ≤ (bB7 : ℤ) := Nat.cast_nonneg _
+    cases l with
+    | nil =>
+      simp only [eL7, zero_add]
+      exact Nat.cast_nonneg _
+    | cons h l =>
+      have hn' : h.n + nL7 l < hH := by simpa [nL7] using hn
+      have a := key h (by omega)
+      have b := mul_nonneg b7 (ih l (by simpa using hl) (by omega))
+      simp only [eL7, off]
+      push_cast at *
+      linarith
+
 /-- **`mkR` is correct**: N is the packed form of an exact row l; p is close to its value. -/
 theorem mkR_ok {M : ℕ} {P : ℤ} {e : ℕ} (l : List V7) (hl : l.length ≤ M) (hn : nL7 l < hH)
     (hP : P = eL7 (bB7 : ℤ) (bB : ℤ) l) :
     (mkR M P e).Ok M ∧ ∀ {A : Type*} [CommRing A] {x v : A} {N : A → ℝ}, Size x v N → ∀ p : A,
       N ((dD : A) * p - eL7 x v l) ≤ e →
       N (p - eL x v (mkR M P e).F) ≤ (mkR M P e).e := by
-  have o : ∀ M : ℕ, ∀ l : List V7, l.length ≤ M → nL7 l < hH →
-      0 ≤ eL7 (bB7 : ℤ) (bB : ℤ) l + (off M : ℕ) := by
-    intro M
-    induction M with
-    | zero =>
-      intro l hl hn
-      have : l = [] := List.eq_nil_of_length_eq_zero (by omega)
-      rw [this]
-      simp [eL7, off]
-    | succ M ih =>
-      intro l hl hn
-      have key : ∀ (h : V7), h.n < hH → 0 ≤ ev7 (bB : ℤ) h + off1 := by
-        intro h hh
-        unfold V7.n at hh
-        have e : ev7 (bB : ℤ) h + (off1 : ℤ) = (h.a + hH) + bB * ((h.b + hH) + bB * ((h.c + hH) +
-            bB * ((h.d + hH) + bB * ((h.e + hH) + bB * ((h.f + hH) + bB * (h.g + hH)))))) := by
-          unfold ev7 off1
-          push_cast
-          ring
-        rw [e]
-        have b0 : (0 : ℤ) ≤ (bB : ℤ) := Nat.cast_nonneg _
-        have := (by omega : 0 ≤ h.a + hH)
-        have := (by omega : 0 ≤ h.b + hH)
-        have := (by omega : 0 ≤ h.c + hH)
-        have := (by omega : 0 ≤ h.d + hH)
-        have := (by omega : 0 ≤ h.e + hH)
-        have := (by omega : 0 ≤ h.f + hH)
-        have := (by omega : 0 ≤ h.g + hH)
-        positivity
-      have b7 : (0 : ℤ) ≤ (bB7 : ℤ) := Nat.cast_nonneg _
-      cases l with
-      | nil =>
-        simp only [eL7, zero_add]
-        exact Nat.cast_nonneg _
-      | cons h l =>
-        have hn' : h.n + nL7 l < hH := by simpa [nL7] using hn
-        have a := key h (by omega)
-        have b := mul_nonneg b7 (ih l (by simpa using hl) (by omega))
-        simp only [eL7, off]
-        push_cast at *
-        linarith
   have N0 : (((P + (off M : ℕ)).toNat : ℕ) : ℤ) = eL7 (bB7 : ℤ) (bB : ℤ) l + (off M : ℕ) := by
-    rw [hP, Int.toNat_of_nonneg (o M l hl hn)]
+    rw [hP, Int.toNat_of_nonneg (off_nn M l hl hn)]
   obtain ⟨d1, d2, d3⟩ := dec_ok M l _ hl hn N0
   refine ⟨⟨rfl, ?_, ?_⟩, ?_⟩
   · show nL (dec M _).1 ≤ (dec M _).2.1
