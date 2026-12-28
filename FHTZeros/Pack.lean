@@ -6,7 +6,7 @@ import FHTZeros.Definitions
 A row is a list of words; a word is a polynomial a + bν + cν² + dν³ with integer coefficients, in
 units of 1/`dD`. The place in the list is the power of a second variable x. Rows are multiplied by
 one multiplication of large integers: the row is evaluated at x = `bB`⁷, ν = `bB`, and the
-coefficients of the product are read off as digits (`mkR`). `mkR_ok` says that nothing is lost but
+coefficients of the product are read off as digits (`mkS`). `mkS_ok` says that nothing is lost but
 the rounding, for every size function on every commutative ring. So one `decide +kernel` can check
 a computation with thousands of coefficients, without any axiom.
 -/
@@ -16,11 +16,13 @@ set_option linter.unusedVariables false
 
 /-! ### The computation -/
 
-def dD : ℕ := 281474976710656
-def bB : ℕ := 340282366920938463463374607431768211456
-def hH : ℕ := 170141183460469231731687303715884105728
-def hD : ℕ := 604462909807314587353088
-def bB7 : ℕ := bB ^ 7
+def dD : ℕ := 18446744073709551616
+def bB : ℕ := 6277101735386680763835789423207666416102355444464034512896
+def hH : ℕ := 3138550867693340381917894711603833208051177722232017256448
+def hD : ℕ := 170141183460469231731687303715884105728
+def bB7 : ℕ := Nat.pow bB 7
+
+theorem bB7_eq : bB7 = bB ^ 7 := rfl
 
 structure V4 where
   a : ℤ
@@ -77,7 +79,7 @@ def dec : ℕ → ℕ → List V4 × ℕ × ℕ
     (v :: r.1, v.n + r.2.1, da w4 + da w5 + da w6 + r.2.2)
 
 /-- A row from a packed product with error e in units of 1/`dD`². -/
-def mkR (M : ℕ) (N : ℤ) (e : ℕ) : Row :=
+def mkS (M : ℕ) (N : ℤ) (e : ℕ) : Row :=
   let r := dec M (N + (off M : ℕ)).toNat
   ⟨pkL r.1, r.1, r.2.1, (r.2.2 + 4 * M * dD + e) / dD + 1⟩
 
@@ -321,11 +323,12 @@ theorem word_raw (h : V7) (hn : h.n < hH) (r : ℤ) (N : ℕ)
   have W1 : W < (bB7 : ℤ) := by
     rw [hW]
     refine s1.2.trans_eq ?_
-    unfold bB7
+    rw [bB7_eq]
     push_cast
     ring
   have b7 : (bB7 : ℤ) ≠ 0 := by
-    unfold bB7 bB
+    rw [bB7_eq]
+    unfold bB
     norm_num
   have q1 : ((N % bB7 : ℕ) : ℤ) = W := by
     rw [Int.natCast_mod, e', Int.add_mul_emod_self_left, Int.emod_eq_of_lt W0 W1]
@@ -564,12 +567,12 @@ theorem off_nn : ∀ M : ℕ, ∀ l : List V7, l.length ≤ M → nL7 l < hH →
       push_cast at *
       linarith
 
-/-- **`mkR` is correct**: N is the packed form of an exact row l; p is close to its value. -/
-theorem mkR_ok {M : ℕ} {P : ℤ} {e : ℕ} (l : List V7) (hl : l.length ≤ M) (hn : nL7 l < hH)
+/-- **`mkS` is correct**: N is the packed form of an exact row l; p is close to its value. -/
+theorem mkS_ok {M : ℕ} {P : ℤ} {e : ℕ} (l : List V7) (hl : l.length ≤ M) (hn : nL7 l < hH)
     (hP : P = eL7 (bB7 : ℤ) (bB : ℤ) l) :
-    (mkR M P e).Ok M ∧ ∀ {A : Type*} [CommRing A] {x v : A} {N : A → ℝ}, Size x v N → ∀ p : A,
+    (mkS M P e).Ok M ∧ ∀ {A : Type*} [CommRing A] {x v : A} {N : A → ℝ}, Size x v N → ∀ p : A,
       N ((dD : A) * p - eL7 x v l) ≤ e →
-      N (p - eL x v (mkR M P e).F) ≤ (mkR M P e).e := by
+      N (p - eL x v (mkS M P e).F) ≤ (mkS M P e).e := by
   have N0 : (((P + (off M : ℕ)).toNat : ℕ) : ℤ) = eL7 (bB7 : ℤ) (bB : ℤ) l + (off M : ℕ) := by
     rw [hP, Int.toNat_of_nonneg (off_nn M l hl hn)]
   obtain ⟨d1, d2, d3⟩ := dec_ok M l _ hl hn N0
