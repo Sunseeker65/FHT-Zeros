@@ -524,7 +524,7 @@ theorem Nm.is_exp (hv : |v| ≤ 1) (hn : 0 < n) {sg : ℤ} (hs : |(sg : ℝ)| = 
       have e3' := e3 one_pos
       rw [e1, ite_eq_left h]
       refine Row.Has.mono (Row.Has.poly (has_one ?_)) (by omega)
-      have f := fl1 (a' * dD) (k := (b' : ℤ)) (by exact_mod_cast b0)
+      have f := fl1 (a' * dD) (k := (b' : ℤ)) (by exact_mod_cast b0.ne')
       have e4 : (dD : ℝ) * ((sg * 3 / 2 : ℝ) ^ j / j.factorial) = ((a' * dD : ℤ) : ℝ) / ((b' : ℤ) : ℝ) := by
         rw [Int.cast_one, Nat.cast_one, div_one, one_mul, Nat.factorial_zero, Nat.cast_one,
           _root_.zero_add] at e3'

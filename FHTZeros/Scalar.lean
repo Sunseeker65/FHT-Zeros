@@ -40,22 +40,25 @@ theorem Sc.is_int (k : ℤ) : (Sc.int k).Is v (k : ℝ) := by
 
 theorem Sc.Is.congr {s : Sc} {a b : ℝ} (h : s.Is v a) (e : a = b) : s.Is v b := e ▸ h
 
+/-- Rounding of a quotient. -/
+theorem fl1 (a : ℤ) {k : ℤ} (hk : k ≠ 0) : |(a : ℝ) / k - ((a / k : ℤ) : ℝ)| ≤ 1 := by
+  have k0 : (k : ℝ) ≠ 0 := by exact_mod_cast hk
+  have h1 := Int.emod_nonneg a hk
+  have h2 := Int.emod_lt_abs a hk
+  have h3 := Int.emod_add_mul_ediv a k
+  have e : (a : ℝ) / k - ((a / k : ℤ) : ℝ) = ((a % k : ℤ) : ℝ) / k := by
+    have h4 : (a : ℝ) = ((a % k : ℤ) : ℝ) + k * ((a / k : ℤ) : ℝ) := by exact_mod_cast h3.symm
+    rw [h4]
+    field_simp
+    simp
+  rw [e, abs_div, abs_of_nonneg (by exact_mod_cast h1 : (0 : ℝ) ≤ ((a % k : ℤ) : ℝ)),
+    div_le_one (abs_pos.2 k0)]
+  exact_mod_cast h2.le
+
 /-- Rounding down in the four coefficients costs at most 4. -/
-theorem fd_err (hv : |v| ≤ 1) (w : V4) {k : ℤ} (hk : 0 < k) :
+theorem fd_err (hv : |v| ≤ 1) (w : V4) {k : ℤ} (hk : k ≠ 0) :
     |ev4 v w / k - ev4 v (w.fd k)| ≤ 4 := by
-  have k0 : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
-  have c : ∀ a : ℤ, |(a : ℝ) / k - ((a / k : ℤ) : ℝ)| ≤ 1 := by
-    intro a
-    have h1 := Int.emod_nonneg a hk.ne'
-    have h2 := Int.emod_lt_of_pos a hk
-    have h3 := Int.emod_add_mul_ediv a k
-    have e : (a : ℝ) / k - ((a / k : ℤ) : ℝ) = ((a % k : ℤ) : ℝ) / k := by
-      have h4 : (a : ℝ) = ((a % k : ℤ) : ℝ) + k * ((a / k : ℤ) : ℝ) := by exact_mod_cast h3.symm
-      rw [h4]
-      field_simp
-      simp
-    rw [e, abs_of_nonneg (div_nonneg (by exact_mod_cast h1) k0.le), div_le_one k0]
-    exact_mod_cast h2.le
+  have c := fun a : ℤ => fl1 a hk
   have m : ∀ (x y b : ℝ), |x| ≤ 1 → |y| ≤ b → |x + v * y| ≤ 1 + b := by
     intro x y b hx hy
     have h1 : |v * y| ≤ b := by
@@ -76,7 +79,7 @@ theorem Sc.Is.dvn (hv : |v| ≤ 1) {s : Sc} {a : ℝ} (k : ℕ) (h : s.Is v a) :
   have g' : s.g = true ∧ 0 < k := by simpa [Sc.dvn, Nat.blt_eq] using g
   have q := h.w0 g'.1
   have k0 : (0 : ℝ) < (k : ℝ) := by exact_mod_cast g'.2
-  have r := fd_err hv s.r.w0 (k := (k : ℤ)) (by exact_mod_cast g'.2)
+  have r := fd_err hv s.r.w0 (k := (k : ℤ)) (by exact_mod_cast g'.2.ne')
   refine has_one ?_
   rw [Int.cast_natCast] at r
   have e : (dD : ℝ) * (a / k) - ev4 v (s.r.w0.fd k) =
@@ -211,19 +214,6 @@ theorem Sc.Is.nu (hv : |v| ≤ 1) {s : Sc} {a : ℝ} (h : s.Is v a) (pole : Bool
 /-- n is the place v of the interval p. -/
 def Pl.At (p : Pl) (n v : ℝ) : Prop := (p.R : ℝ) * n = p.N0 + p.W * v
 
-theorem fl1 (a : ℤ) {k : ℤ} (hk : 0 < k) : |(a : ℝ) / k - ((a / k : ℤ) : ℝ)| ≤ 1 := by
-  have k0 : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
-  have h1 := Int.emod_nonneg a hk.ne'
-  have h2 := Int.emod_lt_of_pos a hk
-  have h3 := Int.emod_add_mul_ediv a k
-  have e : (a : ℝ) / k - ((a / k : ℤ) : ℝ) = ((a % k : ℤ) : ℝ) / k := by
-    have h4 : (a : ℝ) = ((a % k : ℤ) : ℝ) + k * ((a / k : ℤ) : ℝ) := by exact_mod_cast h3.symm
-    rw [h4]
-    field_simp
-    simp
-  rw [e, abs_of_nonneg (div_nonneg (by exact_mod_cast h1) k0.le), div_le_one k0]
-  exact_mod_cast h2.le
-
 theorem pi_near : |Real.pi - (piN : ℝ) / 100000000000000000000| ≤ 1 / 100000000000000000000 := by
   have a := Real.pi_gt_d20
   have b := Real.pi_lt_d20
@@ -243,8 +233,8 @@ theorem x4_is {p : Pl} {n : ℝ} (hv : |v| ≤ 1) (hp : p.At n v) (hR : 0 < p.R)
     rw [hk]
     push_cast
     ring
-  have a := fl1 (piN * p.N0 * dD) k0
-  have b := fl1 (piN * p.W * dD) k0
+  have a := fl1 (piN * p.N0 * dD) k0.ne'
+  have b := fl1 (piN * p.W * dD) k0.ne'
   have c := pi_near
   unfold Pl.x4
   rw [← hk]

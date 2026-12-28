@@ -98,12 +98,6 @@ def Pl.quart (p : Pl) (j : ℕ) : Sc :=
   ⟨row1 ⟨(4 - (j : ℤ)) * (piN * dD / k), 0, 0, 0⟩ (dD * d * d / (p.R * p.R) + 2),
     Nat.blt 0 p.R && (Nat.beq j 3 || Nat.beq j 5)⟩
 
-def word (rs : List Row) (j m : ℕ) : V4 × ℕ :=
-  let r := rget rs j
-  (match r.F.drop m with
-    | [] => V4.z
-    | w :: _ => w, r.e)
-
 def cFiveV (f : Five) (p : Pl) (c : CellC) : Sc :=
   let p2 := ((f.c3'.mul f.I).sm 4).add ((f.c2.mul (f.K.mul (f.K.mul f.K))).sm 2)
   let p1 := (f.c1.mul f.K).sm 4

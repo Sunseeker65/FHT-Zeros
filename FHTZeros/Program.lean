@@ -306,11 +306,18 @@ def nVal (p : Pl) (pole : Bool) (sk : ℕ → ℕ → Bool) (c P : ℤ) : ℕ �
   | j, r :: l =>
     let s := nVal p pole sk c P (j + 1) l
     let q := rVal p pole (sk j) (j - c) P 0 r.F
-    (q.1.add s.1, q.2.1 + p.R * r.e / q.2.2 + 1 + s.2.1, s.2.2 && Nat.blt 0 q.2.2)
+    (q.1.add s.1, q.2.1 + p.R * r.e / q.2.2 + 1 + s.2.1, s.2.2 && Nat.blt 0 q.2.2 && Nat.ble (j + 1) r.F.length)
 
 def Nm.val (p : Pl) (pole : Bool) (sk : ℕ → ℕ → Bool) (c P : ℤ) (f : Nm) : Sc :=
   let s := nVal p pole sk c P 0 f.rs
   ⟨row1 s.1 (s.2.1 + f.ep), f.g && s.2.2⟩
+
+/-- One word and its error. -/
+def word (rs : List Row) (j m : ℕ) : V4 × ℕ :=
+  let r := rget rs j
+  (match r.F.drop m with
+    | [] => V4.z
+    | w :: _ => w, r.e)
 
 /-- Multiplied by ν if `pole`. -/
 def Sc.nu (pole : Bool) (s : Sc) : Sc :=
